@@ -6,9 +6,9 @@ import { CacheTags } from "@/enum/CacheTags";
 import { Reservation } from "@/models/Reservation";
 
 type ReservationsResponse = {
-	data: Reservation[];
-	status: number;
-	success: boolean;
+  data: Reservation[];
+  status: number;
+  success: boolean;
 };
 
 /**
@@ -19,25 +19,25 @@ type ReservationsResponse = {
  * `Reservations` tag so server actions can invalidate it.
  */
 export const getReservations = async (): Promise<Reservation[]> => {
-	try {
-		const cookieStore = await cookies();
-		const email = cookieStore.get("email")?.value;
+  try {
+    const cookieStore = await cookies();
+    const email = cookieStore.get("email")?.value;
 
-		if (!email) return [];
+    if (!email) return [];
 
-		const res = await api2.get<ReservationsResponse>("get/all/reservation", {
-			params: { pms_slug: "guesty", email, limit: 50, skip: 0 },
-			next: { tags: [CacheTags.Reservations], revalidate: 300 },
-		});
+    const res = await api2.get<ReservationsResponse>("get/all/reservation", {
+      params: { pms_slug: "guesty", email, limit: 50, skip: 0 },
+      next: { tags: [CacheTags.Reservations], revalidate: 300 },
+    });
 
-		if (!res.success || !res.data) {
-			console.error("Failed to fetch reservations:", res.error);
-			return [];
-		}
+    if (!res.success || !res.data) {
+      console.error("Failed to fetch reservations:", res.error);
+      return [];
+    }
 
-		return res.data.data ?? [];
-	} catch (error) {
-		console.error("Error fetching reservations:", error);
-		return [];
-	}
+    return res.data.data ?? [];
+  } catch (error) {
+    console.error("Error fetching reservations:", error);
+    return [];
+  }
 };
