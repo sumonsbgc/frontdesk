@@ -4,7 +4,6 @@ import "./globals.css";
 import { sfpro } from "@/fonts/font";
 import { Header } from "@/modules/partials/Header";
 import { ModalProvider } from "@/lib/modal/ModalProvider";
-import { QueryProvider } from "@/providers/QueryProvider";
 
 const HeaderSkeleton = () => (
 	<header className="bg-white/95 backdrop-blur-md h-[70px] sm:h-[80px] sticky top-0 z-30 border-b border-gray-100">
@@ -26,14 +25,12 @@ export default async function RootLayout({
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<body className={`${sfpro.variable} font-sans antialiased`}>
-				<QueryProvider>
-					<ModalProvider>
-						<Suspense fallback={<HeaderSkeleton />}>
-							<Header />
-						</Suspense>
-						{children}
-					</ModalProvider>
-				</QueryProvider>
+				<ModalProvider>
+					<Suspense fallback={<HeaderSkeleton />}>
+						<Header />
+					</Suspense>
+					{children}
+				</ModalProvider>
 			</body>
 		</html>
 	);

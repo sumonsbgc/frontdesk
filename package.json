@@ -1,5 +1,5 @@
 {
-	"name": "frontdesk",
+	"name": "frontdesk-next",
 	"version": "0.1.0",
 	"private": true,
 	"scripts": {
@@ -15,8 +15,6 @@
 		"@stripe/react-stripe-js": "^6.1.0",
 		"@stripe/stripe-js": "^9.1.0",
 		"@tanstack/react-form": "^1.28.6",
-		"@tanstack/react-query": "^5.97.0",
-		"@tanstack/react-query-devtools": "^5.97.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"date-fns": "^4.1.0",
