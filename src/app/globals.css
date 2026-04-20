@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+:root {
+  --layout: #f5f5f7;
+  --foreground: #1d1d1f;
+  --brand: #ff124b;
+  --brand-dark: #d40039;
+}
+
+@theme inline {
+  --color-layout: var(--layout);
+  --color-foreground: var(--foreground);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --font-sans: var(--font-sfpro), ui-sans-serif, -apple-system, system-ui, sans-serif;
+
+  --duration-260: 260ms;
+
+  --shadow-neumorphic:
+    inset 0 4px 4px 0 rgba(208, 208, 208, 0.1),
+    5px 5px 4px 0 rgba(174, 174, 192, 0.1), -5px -5px 8px 0 #fff;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.05);
+  --shadow-card-hover: 0 4px 12px rgba(0,0,0,0.08), 0 12px 32px rgba(0,0,0,0.08);
+  --shadow-modal: 0 24px 64px rgba(0,0,0,0.18), 0 4px 16px rgba(0,0,0,0.08);
+
+  --radius-5xl: 2.5rem;
+  --radius-6xl: 3rem;
+}
+
+/* ── Radix / shadcn animation keyframes ───────────────────── */
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+
+/* Tailwind v4 data-state animation classes (used by shadcn Dialog) */
+@layer utilities {
+  .animate-in { animation-fill-mode: both; animation-duration: 200ms; }
+  .animate-out { animation-fill-mode: both; animation-duration: 200ms; }
+  .fade-in-0 { --tw-enter-opacity: 0; }
+  .fade-out-0 { --tw-exit-opacity: 0; }
+  .zoom-in-95 { --tw-enter-scale: 0.95; }
+  .zoom-out-95 { --tw-exit-scale: 0.95; }
+  .slide-in-from-top-\[48\%\] { --tw-enter-translate-y: -48%; }
+  .slide-out-to-top-\[48\%\] { --tw-exit-translate-y: -48%; }
+  .slide-in-from-left-1\/2 { --tw-enter-translate-x: -50%; }
+  .slide-out-to-left-1\/2 { --tw-exit-translate-x: -50%; }
+
+  [data-state="open"].animate-in {
+    animation-name: enterAnimation;
+  }
+  [data-state="closed"].animate-out {
+    animation-name: exitAnimation;
+  }
+}
+
+@keyframes enterAnimation {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0)) scale(var(--tw-enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+@keyframes exitAnimation {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: var(--tw-exit-opacity, 1);
+    transform: translate(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0)) scale(var(--tw-exit-scale, 1));
+  }
+}
+
+/* Base */
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--layout);
+  color: var(--foreground);
+  font-feature-settings: "kern" 1, "liga" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.25); }
+
+/* ── Utilities ────────────────────────────────────────────── */
+@layer utilities {
+  .rounded-5xl { border-radius: var(--radius-5xl); }
+  .rounded-6xl { border-radius: var(--radius-6xl); }
+  .shadow-card { box-shadow: var(--shadow-card); }
+  .shadow-card-hover { box-shadow: var(--shadow-card-hover); }
+  .shadow-modal { box-shadow: var(--shadow-modal); }
+  .glass {
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(20px) saturate(1.8);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  }
+}
+
+/* ── Components ───────────────────────────────────────────── */
+@layer components {
+  .btn-brand {
+    background: var(--brand);
+    border-radius: 3rem;
+    padding: 0.875rem 1.75rem;
+    text-align: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    transition: all 0.2s ease;
+  }
+  .btn-brand:hover {
+    background: var(--brand-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(255, 18, 75, 0.35);
+  }
+  .btn-brand:active { transform: translateY(0); }
+}
+
+/* ── Loader spinner ───────────────────────────────────────── */
+.loader-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+/* ── Keyframes ────────────────────────────────────────────── */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.step-enter { animation: fadeIn 0.3s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+/* Modal system */
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.96) translateY(16px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes modalOut {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to   { opacity: 0; transform: scale(0.96) translateY(8px); }
+}
+.backdrop-enter { animation: backdropIn 0.25s ease forwards; }
+.modal-enter    { animation: modalIn 0.32s cubic-bezier(0.16,1,0.3,1) forwards; }
+.modal-exit     { animation: modalOut 0.2s ease forwards; }
+
+/* Switcher pill */
+.pill-transition { transition: transform 0.22s cubic-bezier(0.4,0,0.2,1); }
+
+/* Slide-up panel */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.slide-up { animation: slideUp 0.25s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+/* Shimmer skeleton */
+@keyframes shimmer {
+  0%   { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+/* Pulse glow for brand */
+@keyframes brandGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255,18,75,0.3); }
+  50%       { box-shadow: 0 0 0 6px rgba(255,18,75,0); }
+}
+.ring-brand-pulse { animation: brandGlow 1.8s ease infinite; }

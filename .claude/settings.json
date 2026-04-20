@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//var/www/office/frontdesk/src/**)",
+      "Read(//var/www/office/frontdesk/public/icons/common/**)",
+      "Read(//var/www/office/frontdesk/public/assets/img/logo/**)",
+      "Read(//var/www/office/frontdesk/public/assets/img/payments/**)",
+      "Read(//var/www/office/frontdesk/public/shared/**)",
+      "Bash(cp \"/var/www/office/frontdesk/src/fonts/SF-Pro-Text-Regular.woff2\" /var/www/projects/frontdesk-ssr/src/fonts/)",
+      "Bash(cp \"/var/www/office/frontdesk/src/fonts/SF-Pro-Text-Medium.otf\" /var/www/projects/frontdesk-ssr/src/fonts/)",
+      "Bash(cp \"/var/www/office/frontdesk/src/fonts/SF-Pro-Text-Semibold.woff2\" /var/www/projects/frontdesk-ssr/src/fonts/)",
+      "Bash(cp \"/var/www/office/frontdesk/src/fonts/SF-Pro-Text-Bold.woff2\" /var/www/projects/frontdesk-ssr/src/fonts/)",
+      "Bash(cp \"/var/www/office/frontdesk/src/fonts/SF-Pro-Text-Black.otf\" /var/www/projects/frontdesk-ssr/src/fonts/)"
+    ]
+  }
+}
