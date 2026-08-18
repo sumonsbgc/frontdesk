@@ -3,24 +3,24 @@ import { getReservation } from "../shared/services/getReservation";
 import { AddonsClient } from "./AddonsClient";
 
 interface AddonsProps {
-	searchParams?: Promise<{ addon?: string }>;
+  searchParams?: Promise<{ addon?: string }>;
 }
 
 const Addons = async ({ searchParams }: AddonsProps) => {
-	const params = await searchParams;
+  const params = await searchParams;
 
-	const [{ mainAddons }, reservation] = await Promise.all([
-		getAddons(),
-		getReservation(),
-	]);
+  const [{ mainAddons }, reservation] = await Promise.all([
+    getAddons(),
+    getReservation(),
+  ]);
 
-	return (
-		<AddonsClient
-			addons={mainAddons}
-			reservation={reservation}
-			selectedAddonSlug={params?.addon}
-		/>
-	);
+  return (
+    <AddonsClient
+      addons={mainAddons}
+      reservation={reservation}
+      selectedAddonSlug={params?.addon}
+    />
+  );
 };
 
 export default Addons;
