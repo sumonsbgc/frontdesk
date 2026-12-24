@@ -35,7 +35,6 @@ const CheckinPageContent = async ({ params, searchParams }: Props) => {
 		0,
 		Math.min(parseInt(stepParam ?? "0", 10) || 0, 3),
 	);
-	console.log("Fetched pet list:", petTypes); // Debug log to check fetched reservation data
 	return (
 		<CheckinShell
 			reservation={reservation}

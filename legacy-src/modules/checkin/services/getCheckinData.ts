@@ -8,8 +8,14 @@ type ReservationResponse = {
 	success: boolean;
 };
 
-type PetsResponse = {
+type PaginatedPets = {
 	data: PetType[];
+	current_page: number;
+	last_page: number;
+};
+
+type PetsResponse = {
+	data: PaginatedPets;
 	status: number;
 	success: boolean;
 };
@@ -53,7 +59,20 @@ export const getPetTypes = async (): Promise<PetType[]> => {
 	try {
 		const res = await api.get<PetsResponse>("pet-types");
 		if (!res.success || !res.data?.data) return [];
-		return res.data.data;
+
+		const { data: pets, last_page } = res.data.data;
+		if (last_page <= 1) return pets;
+
+		const rest = await Promise.all(
+			Array.from({ length: last_page - 1 }, (_, i) =>
+				api.get<PetsResponse>("pet-types", { params: { page: i + 2 } }),
+			),
+		);
+
+		return rest.reduce(
+			(all, page) => (page.success && page.data?.data ? [...all, ...page.data.data.data] : all),
+			pets,
+		);
 	} catch {
 		return [];
 	}
