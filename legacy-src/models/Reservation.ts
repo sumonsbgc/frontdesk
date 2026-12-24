@@ -125,6 +125,8 @@ export type Reservation = {
 	paymentProviderIds: PaymentProviderIds;
 	petCount: number;
 	petTypes: string[];
+	vehicleCount?: number;
+	vehicleList?: { vehicle_number: string; vehicle_type: string }[];
 	platform: string;
 	reservationSource: string;
 	remote_lock_detail: string[];
