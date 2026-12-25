@@ -8,15 +8,32 @@ const LISTING_PHOTO_HOSTS = [
   "d2mx7jgm858kj8.cloudfront.net",
 ];
 
+function pmsImagePattern() {
+  const base = process.env.PMS_API_BASE_URL;
+  if (!base) return [];
+  const url = new URL(base);
+  return [
+    {
+      protocol: url.protocol.replace(":", "") as "http" | "https",
+      hostname: url.hostname,
+      port: url.port,
+      pathname: "/add-on-images/**",
+    },
+  ];
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   reactCompiler: true,
-  typedRoutes: true,
+  experimental: {
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   images: {
-    remotePatterns: LISTING_PHOTO_HOSTS.map((hostname) => ({
-      protocol: "https" as const,
-      hostname,
-    })),
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    remotePatterns: [
+      ...LISTING_PHOTO_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
+      ...pmsImagePattern(),
+    ],
   },
 };
 

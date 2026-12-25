@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "aark-datepicker/styles.css";
+
+@theme {
+  --font-sans: var(--font-sfpro), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-gotham), var(--font-sfpro), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-brand: #ee2751;
+  --color-brand-deep: #d91c45;
+  --color-blush: #fff0f3;
+  --color-ink: #171725;
+  --color-ink-soft: #2a2a3b;
+  --color-stone: #6b6a75;
+  --color-mist: #a7a6b0;
+  --color-paper: #f2f2f2;
+  --color-line: #e4e3e8;
+  --color-done: #1f8a5b;
+  --color-done-soft: #e7f4ee;
+  --color-warn: #b45309;
+  --color-warn-soft: #fdf3e6;
+
+  --shadow-card: 0 1px 2px rgb(23 23 37 / 0.04), 0 8px 24px -12px rgb(23 23 37 / 0.12);
+  --shadow-keycard: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 24px 48px -24px rgb(23 23 37 / 0.55),
+    0 2px 6px rgb(23 23 37 / 0.18);
+  --shadow-capsule: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 -5px 8px -4px rgb(120 10 35 / 0.35),
+    0 10px 22px -10px rgb(238 39 81 / 0.8);
+  --shadow-capsule-hover: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 -5px 8px -4px rgb(120 10 35 / 0.35),
+    0 12px 24px -10px rgb(238 39 81 / 0.85);
+  --shadow-capsule-line: inset 0 0 0 1px rgb(23 23 37 / 0.14), 0 1px 2px rgb(16 17 20 / 0.06);
+  --shadow-capsule-line-hover: inset 0 0 0 1.5px var(--color-brand), 0 10px 20px -12px rgb(238 39 81 / 0.55);
+
+  --animate-charge: charge 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes charge {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  :is(
+      a[href],
+      button,
+      select,
+      summary,
+      input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"], [type="reset"]),
+      [role="button"],
+      [role="link"],
+      [role="tab"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="checkbox"],
+      [role="radio"],
+      [role="switch"],
+      [role="combobox"],
+      [role="treeitem"],
+      label[for],
+      label:has(input:not(:disabled))
+    ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+.aark {
+  --aark-accent: var(--color-brand);
+  --aark-accent-contrast: #ffffff;
+  --aark-fg: var(--color-ink);
+  --aark-radius-panel: 1.5rem;
+}
+
+.aark-modal {
+  width: min(44rem, calc(100vw - 2rem));
+}
