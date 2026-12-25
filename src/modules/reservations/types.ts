@@ -161,6 +161,8 @@ export type DoorAccessHold =
   | "pay_later_overdue"
   | "check_in_form"
   | "id_rejected"
+  | "id_review"
+  | "verify_identity"
   | "name_check"
   | "not_yet";
 

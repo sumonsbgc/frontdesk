@@ -148,10 +148,15 @@ function signInForLink(code: string, notice?: string): string {
   return `${SIGN_IN_PATH}?${query.toString()}`;
 }
 
-async function signedInFromLink(token: string | null): Promise<"opened" | "used" | "none"> {
+function sameBooking(a: string | null, b: string): boolean {
+  return a !== null && a.toUpperCase() === b.toUpperCase();
+}
+
+async function signedInFromLink(code: string, token: string | null): Promise<"opened" | "used" | "none"> {
   if (!token || token.length !== LINK_TOKEN_LENGTH) return "none";
   try {
     const { data } = await exchangeCheckInLink(token);
+    if (!sameBooking(data.scope.reservation, code)) return "used";
     await openSession(data);
     return "opened";
   } catch {
@@ -162,8 +167,13 @@ async function signedInFromLink(token: string | null): Promise<"opened" | "used"
 export async function openCheckInLink(code: string, token: string | null): Promise<void> {
   if (!LINK_CODE.test(code)) redirect(SIGN_IN_PATH);
 
-  const link = await signedInFromLink(token);
-  if (link === "opened" || (await getGuestSession())) {
+  if (await getGuestSession()) {
+    await selectReservation(code);
+    redirect(checkInPathFor(code));
+  }
+
+  const link = await signedInFromLink(code, token);
+  if (link === "opened") {
     await selectReservation(code);
     redirect(checkInPathFor(code));
   }
