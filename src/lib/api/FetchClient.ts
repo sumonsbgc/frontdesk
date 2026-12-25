@@ -40,6 +40,14 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
+function encodeBody(body: unknown, headers: Record<string, string>): BodyInit {
+  if (body instanceof FormData) {
+    delete headers["Content-Type"];
+    return body;
+  }
+  return JSON.stringify(body);
+}
+
 function transportFailure(error: unknown): FailureResponse {
   if (error instanceof InvalidResponseError) {
     return {
@@ -94,14 +102,15 @@ export class FetchClient {
     options: RequestOptions = {},
   ): Promise<ResponseData<T>> {
     try {
+      const headers = await this.buildHeaders(options);
       const init: RequestInit = {
         method,
-        headers: await this.buildHeaders(options),
+        headers,
         cache: "no-store",
         signal: AbortSignal.timeout(options.timeout ?? DEFAULT_TIMEOUT_MS),
       };
       if (body != null && METHODS_WITH_BODY.has(method)) {
-        init.body = JSON.stringify(body);
+        init.body = encodeBody(body, headers);
       }
 
       const response = await fetch(this.buildUrl(endpoint, options.params), init);
@@ -129,5 +138,33 @@ export class FetchClient {
 
   post<T>(endpoint: string, body?: unknown, options?: RequestOptions) {
     return this.request<T>("POST", endpoint, body, options);
+  }
+
+  put<T>(endpoint: string, body?: unknown, options?: RequestOptions) {
+    return this.request<T>("PUT", endpoint, body, options);
+  }
+
+  patch<T>(endpoint: string, body?: unknown, options?: RequestOptions) {
+    return this.request<T>("PATCH", endpoint, body, options);
+  }
+
+  delete<T>(endpoint: string, options?: RequestOptions) {
+    return this.request<T>("DELETE", endpoint, undefined, options);
+  }
+
+  async download(endpoint: string, options: RequestOptions = {}): Promise<{ ok: true; bytes: ArrayBuffer } | { ok: false; status: number }> {
+    try {
+      const headers = await this.buildHeaders(options);
+      delete headers["Content-Type"];
+      const response = await fetch(this.buildUrl(endpoint, options.params), {
+        method: "GET",
+        headers: { ...headers, Accept: "application/pdf, application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(options.timeout ?? DEFAULT_TIMEOUT_MS),
+      });
+      return response.ok ? { ok: true, bytes: await response.arrayBuffer() } : { ok: false, status: response.status };
+    } catch {
+      return { ok: false, status: TRANSPORT_STATUS };
+    }
   }
 }
