@@ -48,8 +48,8 @@ export function CardPaymentForm({ code, session }: { code: string; session: Card
     if (!SETTLED_STATUSES.has(result.paymentIntent.status)) return fail("Your payment needs another step. Try again.");
 
     const finished = session.quoteId
-      ? await finishCardPaymentAction(code, session.quoteId)
-      : await finishBalancePaymentAction(code);
+      ? await finishCardPaymentAction(code, session.quoteId, session.paymentId)
+      : await finishBalancePaymentAction(code, session.paymentId);
     router.replace(completePath(session, finished.ok && finished.data.added));
   };
 

@@ -41,9 +41,14 @@ function bookingLandingPath(signedIn: ApiBookingSignedIn, code: string): string 
   return signedIn.check_in.open && !signedIn.check_in.submitted ? checkInPath(code) : reservationPath(code);
 }
 
+async function signOutPrevious(): Promise<void> {
+  if (await getGuestSession()) await revokeGuestToken().catch(() => null);
+}
+
 async function openBooking(code: string): Promise<string> {
   const { data } = await signInWithConfirmationCode(code);
   const booked = data.scope.reservation ?? code;
+  await signOutPrevious();
   await openSession(data);
   await selectReservation(booked);
   return bookingLandingPath(data, booked);
@@ -140,6 +145,8 @@ export async function openCheckInLink(code: string): Promise<void> {
   try {
     destination = await openBooking(code);
   } catch {
+    await signOutPrevious();
+    await endGuestSession();
     destination = signInForLink(code);
   }
   redirect(destination);

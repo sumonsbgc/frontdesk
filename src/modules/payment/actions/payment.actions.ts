@@ -8,7 +8,7 @@ import { GUEST_HOME_PATH } from "@/lib/auth/constants";
 import { forgetCart } from "@/lib/auth/guest-session";
 import { getCart, getQuoteStatus } from "@/modules/cart/services/cart.service";
 import { fetchReservationFresh, getReservation } from "@/modules/reservations/services/reservations.service";
-import { startBalancePayment, startCartPayment } from "../services/payment.service";
+import { confirmCardPayment, startBalancePayment, startCartPayment } from "../services/payment.service";
 import type { CardPaymentSession, CardPaymentStart, PaymentMode } from "../types/payment.types";
 import { payLaterDue } from "../utils/payLaterDue";
 
@@ -17,6 +17,7 @@ const POLL_DELAY_MS = 1500;
 
 const codeSchema = z.string().regex(/^[A-Za-z0-9-]{1,32}$/, "That booking could not be found.");
 const quoteIdSchema = z.string().regex(/^[a-f0-9]{24}$/, "That cart could not be found.");
+const paymentIdSchema = z.string().regex(/^[a-f0-9]{24}$/, "That payment could not be found.");
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -27,6 +28,7 @@ function toSession(
   currency: string,
 ): CardPaymentSession {
   return {
+    paymentId: intent.payment.id,
     quoteId,
     clientSecret: intent.client_secret!,
     publishableKey: intent.publishable_key!,
@@ -34,6 +36,14 @@ function toSession(
     amount,
     currency: currency.toUpperCase(),
   };
+}
+
+async function confirmQuietly(code: string, paymentId: string): Promise<void> {
+  try {
+    await confirmCardPayment(code, paymentId);
+  } catch {
+    return;
+  }
 }
 
 async function pollUntil(check: () => Promise<boolean>): Promise<boolean> {
@@ -83,13 +93,17 @@ export async function startCardPaymentAction(
   }
 }
 
-export async function finishBalancePaymentAction(code: string): Promise<ActionResult<{ added: boolean }>> {
-  const parsed = codeSchema.safeParse(code);
+export async function finishBalancePaymentAction(
+  code: string,
+  paymentId: string,
+): Promise<ActionResult<{ added: boolean }>> {
+  const parsed = z.object({ code: codeSchema, paymentId: paymentIdSchema }).safeParse({ code, paymentId });
   if (!parsed.success) return toInvalidInput(parsed.error);
 
   try {
+    await confirmQuietly(parsed.data.code, parsed.data.paymentId);
     const added = await pollUntil(
-      async () => (await fetchReservationFresh(parsed.data)).pay_later?.plan?.status !== "active",
+      async () => (await fetchReservationFresh(parsed.data.code)).pay_later?.plan?.status !== "active",
     );
     return { ok: true, data: { added } };
   } catch (error) {
@@ -102,11 +116,15 @@ export async function finishBalancePaymentAction(code: string): Promise<ActionRe
 export async function finishCardPaymentAction(
   code: string,
   quoteId: string,
+  paymentId: string,
 ): Promise<ActionResult<{ added: boolean }>> {
-  const parsed = z.object({ code: codeSchema, quoteId: quoteIdSchema }).safeParse({ code, quoteId });
+  const parsed = z
+    .object({ code: codeSchema, quoteId: quoteIdSchema, paymentId: paymentIdSchema })
+    .safeParse({ code, quoteId, paymentId });
   if (!parsed.success) return toInvalidInput(parsed.error);
 
   try {
+    await confirmQuietly(parsed.data.code, parsed.data.paymentId);
     const added = await pollUntil(
       async () => (await getQuoteStatus(parsed.data.code, parsed.data.quoteId)) === "committed",
     );

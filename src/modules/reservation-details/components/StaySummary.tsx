@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { CalendarClock, CalendarPlus, LayoutGrid } from "lucide-react";
-import { Button } from "@/components/frontdesk/Button";
+import { Button, buttonVariants } from "@/components/frontdesk/Button";
 import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { cn, formatClock, formatMoney, pluralize } from "@/lib/utils";
+import { ExtendStayTile, type ExtensionInCart } from "@/modules/stay/components/ExtendStayTile";
+import type { ExtensionWindow } from "@/modules/stay/types";
 import { payLaterDue } from "@/modules/payment/utils/payLaterDue";
 import type { ApiReservation } from "@/modules/reservations/types";
 import { TONE_CLASSES, humanize, longDay, reservationTone } from "../detailFormat";
 
-export function StaySummary({ reservation }: { reservation: ApiReservation }) {
+type StayExtension = { code: string; window: ExtensionWindow; inCart: ExtensionInCart | null };
+
+type StaySummaryProps = { reservation: ApiReservation; extend: StayExtension | null };
+
+export function StaySummary({ reservation, extend }: StaySummaryProps) {
   const listing = reservation.listing;
   const currency = reservation.currency.toUpperCase();
   const checkInTime = formatClock(listing?.check_in_time);
@@ -67,13 +73,13 @@ export function StaySummary({ reservation }: { reservation: ApiReservation }) {
 
       {reservation.current ? (
         <div className="flex flex-col gap-2.5 sm:flex-row">
-          {owed > 0 ? null : (
-            <Button asChild size="md" className="sm:flex-1">
-              <Link href={`${GUEST_HOME_PATH}?addon=extended-stay`}>
+          {owed > 0 || !extend ? null : (
+            <div className="sm:flex-1">
+              <ExtendStayTile {...extend} autoOpen={false} className={cn(buttonVariants({ size: "md" }), "w-full")}>
                 <CalendarPlus aria-hidden />
                 Extend stay
-              </Link>
-            </Button>
+              </ExtendStayTile>
+            </div>
           )}
           <Button asChild variant="secondary" size="md" className="sm:flex-1">
             <Link href={GUEST_HOME_PATH}>

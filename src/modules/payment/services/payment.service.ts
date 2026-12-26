@@ -41,6 +41,17 @@ export function startCartPayment(code: string, cart: ApiChargeQuote): Promise<Ca
   );
 }
 
+export async function confirmCardPayment(code: string, paymentId: string): Promise<void> {
+  const reservation = await getReservation(code);
+  await callPmsApi("confirmCardPayment", async () =>
+    apiV1.post<PmsEnvelope<unknown>>(
+      `reservations/${encodeURIComponent(reservation.id)}/payments/${encodeURIComponent(paymentId)}/confirm`,
+      {},
+      { headers: await clientTokenHeaders() },
+    ),
+  );
+}
+
 export function startBalancePayment(code: string, amount: number, attempt: string): Promise<CardPaymentStart> {
   return createPaymentIntent(code, { amount }, (reservationId) => `frontdesk-balance-${reservationId}-${attempt}`);
 }

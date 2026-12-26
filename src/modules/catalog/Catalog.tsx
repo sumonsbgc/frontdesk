@@ -1,6 +1,7 @@
 import { getCart } from "@/modules/cart/services/cart.service";
 import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
 import { getExtensionWindow } from "@/modules/stay/services/extension.service";
+import { extensionInCart } from "@/modules/stay/extensionInCart";
 import { EXTEND_STAY_SLUG, isPayLater, offersTile, opensDetails, targetFor } from "./addons";
 import { AddOnDetails } from "./components/AddOnDetails";
 import { CatalogTile } from "./components/CatalogTile";
@@ -34,9 +35,7 @@ export async function Catalog({ code, nights, contactPhone, selectedSlug }: Cata
   }
 
   const inCart = new Map((cart?.items ?? []).flatMap((item) => (item.add_on_item_id ? [[item.add_on_item_id, item.quantity] as const] : [])));
-  const extension = cart?.accommodation && !payLaterInCart
-    ? { checkOut: cart.accommodation.check_out, nights: cart.accommodation.nights_added, amount: cart.accommodation.amount }
-    : null;
+  const extension = extensionInCart(cart);
   const selected = addOns.find((addOn) => addOn.slug === selectedSlug && opensDetails(addOn)) ?? null;
 
   return (

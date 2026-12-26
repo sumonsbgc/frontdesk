@@ -4,10 +4,12 @@ import { Panel } from "@/components/frontdesk/Panel";
 import { formatStayDay } from "@/lib/utils";
 import { getAddOns } from "@/modules/catalog/services/catalog.service";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
+import type { ApiReservation } from "@/modules/reservations/types";
 import { CheckInWizard } from "./components/CheckInWizard";
 import { SubmittedCheckIn } from "./components/SubmittedCheckIn";
 import { checkInExtras } from "./extras";
 import { getCheckIn } from "./services/check-in.service";
+import { CLOSED_CHECK_IN_COPY, checkInClosedReason } from "./utils/closedReason";
 
 type CheckInProps = {
   code: string;
@@ -39,7 +41,7 @@ export async function CheckIn({ code, justSubmitted, extrasFailed }: CheckInProp
       {checkIn.status === "submitted" ? (
         <SubmittedCheckIn code={code} checkIn={checkIn} justSubmitted={justSubmitted} extrasFailed={extrasFailed} />
       ) : !checkIn.open ? (
-        <Closed />
+        <Closed reservation={reservation} />
       ) : checkIn.screening === "blocked" ? (
         <Blocked />
       ) : (
@@ -49,15 +51,15 @@ export async function CheckIn({ code, justSubmitted, extrasFailed }: CheckInProp
   );
 }
 
-function Closed() {
+function Closed({ reservation }: { reservation: ApiReservation }) {
+  const copy = CLOSED_CHECK_IN_COPY[checkInClosedReason(reservation)];
+
   return (
     <section className="flex items-start gap-3 rounded-3xl border border-line bg-white p-5 sm:p-7">
       <Lock className="mt-0.5 size-5 shrink-0 text-stone" aria-hidden />
       <div>
-        <h2 className="text-[18px] font-bold text-ink">Check-in is closed</h2>
-        <p className="mt-1 text-[14px] text-stone">
-          This booking has ended or was cancelled, so the check-in form can no longer be filled in.
-        </p>
+        <h2 className="text-[18px] font-bold text-ink">{copy.title}</h2>
+        <p className="mt-1 text-[14px] text-stone">{copy.body}</p>
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ export interface CardPaymentStart {
 }
 
 export interface CardPaymentSession {
+  paymentId: string;
   quoteId: string | null;
   clientSecret: string;
   publishableKey: string;
