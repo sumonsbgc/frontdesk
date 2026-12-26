@@ -1,9 +1,13 @@
-import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { AppError, DEFAULT_ERROR_MESSAGE, ErrorCode, logError, type ActionResult } from "./AppError";
 
-export function toFailure(error: unknown, fallback = DEFAULT_ERROR_MESSAGE): ActionResult<never> {
-  unstable_rethrow(error);
+function isNextControlFlow(error: unknown): boolean {
+  const digest = (error as { digest?: string })?.digest;
+  return typeof digest === "string" && (digest.startsWith("NEXT_REDIRECT") || digest === "NEXT_NOT_FOUND");
+}
+
+export function toFailure(error: unknown, fallback: string = DEFAULT_ERROR_MESSAGE): ActionResult<never> {
+  if (isNextControlFlow(error)) throw error;
   if (error instanceof AppError) {
     return { ok: false, code: error.code, message: error.userMessage };
   }

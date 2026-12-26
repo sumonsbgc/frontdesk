@@ -39,12 +39,6 @@ export function doorHold(reason: DoorAccessHold, code: string): DoorHold {
         body: "Thanks for uploading a new photo ID. Your door code unlocks as soon as our team approves it.",
         action: null,
       };
-    case "verify_identity":
-      return {
-        title: "Door details",
-        body: "For your security we don’t show door details when you sign in with your name and dates. Call us and we’ll get you in.",
-        action: null,
-      };
     case "name_check":
       return {
         title: "Name mismatch detected",

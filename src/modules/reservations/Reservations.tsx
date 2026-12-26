@@ -14,17 +14,26 @@ function BookingSummary({ booking }: { booking: ApiReservationRow }) {
         ) : null}
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className="block truncate text-[14px] font-semibold text-ink">{booking.listing?.name ?? "Your stay"}</span>
+        <span className="block truncate text-[14px] font-semibold text-ink">
+          {booking.listing?.name ?? "Your stay"}
+        </span>
         <span className="block text-[12.5px] text-stone tabular-nums">
           {formatMonthDay(booking.check_in)} – {formatMonthDay(booking.check_out)} ·{" "}
-          {pluralize(nightsBetween(booking.check_in, booking.check_out), "night", "nights")} · {booking.confirmation_code}
+          {pluralize(nightsBetween(booking.check_in, booking.check_out), "night", "nights")} · Confirmation code{" "}
+          {booking.confirmation_code}
         </span>
       </span>
     </>
   );
 }
 
-export function SelectedBooking({ selected, bookings }: { selected: ApiReservationRow; bookings: ApiReservationRow[] }) {
+export function SelectedBooking({
+  selected,
+  bookings,
+}: {
+  selected: ApiReservationRow;
+  bookings: ApiReservationRow[];
+}) {
   const others = bookings.filter((booking) => booking.confirmation_code !== selected.confirmation_code);
   const detailsHref = `/reservations/${encodeURIComponent(selected.confirmation_code)}`;
 
@@ -50,7 +59,7 @@ export function SelectedBooking({ selected, bookings }: { selected: ApiReservati
             {others.map((booking) => (
               <li key={booking.confirmation_code}>
                 <form action={chooseReservation}>
-                  <input type="hidden" name="code" value={booking.confirmation_code} />
+                  <input type="hidden" name="confirmation_code" value={booking.confirmation_code} />
                   <button
                     type="submit"
                     className={cn(
@@ -75,8 +84,8 @@ export function NoBookings() {
     <div className="rounded-3xl border border-line bg-white p-6">
       <p className="font-semibold text-ink">No current bookings</p>
       <p className="mt-1 text-[14px] text-stone">
-        Bookings appear here from a few weeks before arrival until check-out. Booked under another email? Sign out and use that
-        email or your confirmation code.
+        Bookings appear here from a few weeks before arrival until check-out. Booked under another email? Sign out and
+        use that email or your confirmation code.
       </p>
     </div>
   );

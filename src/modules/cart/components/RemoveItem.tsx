@@ -4,7 +4,17 @@ import { useState, useTransition } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 import { removeExtension, removeFromCart, removePayLater } from "../actions/cart.actions";
 
-export function RemoveItem({ code, itemId, name, payLater = false }: { code: string; itemId: string | null; name: string; payLater?: boolean }) {
+export function RemoveItem({
+  code,
+  itemId,
+  name,
+  payLater = false,
+}: {
+  code: string;
+  itemId: string | null;
+  name: string;
+  payLater?: boolean;
+}) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -15,7 +25,11 @@ export function RemoveItem({ code, itemId, name, payLater = false }: { code: str
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
-            const result = payLater ? await removePayLater(code) : itemId ? await removeFromCart(code, [itemId]) : await removeExtension(code);
+            const result = payLater
+              ? await removePayLater(code)
+              : itemId
+                ? await removeFromCart(code, [itemId])
+                : await removeExtension(code);
             setError(result.ok ? null : result.message);
           })
         }

@@ -4,12 +4,24 @@ export interface ApiListingBrief {
   thumbnail_url: string | null;
 }
 
-export interface ApiReservationRow {
+export interface ApiCoveredBooking {
+  id: string;
   confirmation_code: string;
   status: string;
   check_in: string;
   check_out: string;
   current: boolean;
+  check_in_required: boolean;
+}
+
+export interface ApiReservationRow {
+  id: string;
+  confirmation_code: string;
+  status: string;
+  check_in: string;
+  check_out: string;
+  current: boolean;
+  check_in_required: boolean;
   listing: ApiListingBrief | null;
 }
 
@@ -44,13 +56,17 @@ export interface ApiPayment {
   created_at: string | null;
 }
 
+export type IdReview = "pending" | "approved" | "rejected";
+
+export type ArrivalState = "expected" | "checked_in" | "checked_out";
+
 export interface ApiCheckInDetails {
   form_submitted: boolean;
   submitted_at: string | null;
   agreement_signed: boolean;
-  id_document: { submitted: boolean; type: string | null; verified: boolean };
-  deposit_secured: boolean;
-  checked_in: boolean;
+  id_document: { submitted: boolean; type: string | null; review: IdReview | null };
+  security_deposit_held: boolean;
+  arrival: ArrivalState;
   early_check_in: boolean;
   late_check_out: boolean;
   additional_guests: string[];
@@ -64,6 +80,7 @@ export interface ApiReservation {
   status: string;
   check_in: string;
   check_out: string;
+  check_in_required: boolean;
   nights: number;
   check_in_at: string | null;
   check_out_at: string | null;
@@ -113,6 +130,35 @@ export interface ApiReservation {
   pay_later?: { offer: ApiPayLaterOffer; plan: ApiPayLaterPlan | null };
 }
 
+export type ApiReservationDocument = Omit<
+  ApiReservation,
+  | "check_in_required"
+  | "current"
+  | "checklist"
+  | "payments"
+  | "check_in_details"
+  | "check_in_progress"
+  | "door_access"
+  | "pay_later"
+>;
+
+export interface ApiArrival {
+  reservation_id: string;
+  confirmation_code: string;
+  current: boolean;
+  check_in_required: boolean;
+  checklist: ApiChecklistItem[];
+  door_access: ApiDoorAccess;
+  check_in_details: ApiCheckInDetails;
+  check_in_progress: ApiCheckInProgress;
+  pay_later: { offer: ApiPayLaterOffer; plan: ApiPayLaterPlan | null };
+}
+
+export interface ApiReservationPayments {
+  reservation_id: string;
+  payments: ApiPayment[];
+}
+
 export interface ApiCheckInProgress {
   status: "not_started" | "in_progress" | "submitted";
   open: boolean;
@@ -123,12 +169,7 @@ export interface ApiCheckInProgress {
 }
 
 export type PayLaterBlocker =
-  | "not_live"
-  | "managed_by_source"
-  | "not_set_up"
-  | "already_active"
-  | "check_in_form_missing"
-  | "outside_window";
+  "not_live" | "managed_by_source" | "not_set_up" | "already_active" | "check_in_form_missing" | "outside_window";
 
 export interface ApiPayLaterOffer {
   state: "available" | "unavailable";
@@ -162,7 +203,6 @@ export type DoorAccessHold =
   | "check_in_form"
   | "id_rejected"
   | "id_review"
-  | "verify_identity"
   | "name_check"
   | "not_yet";
 

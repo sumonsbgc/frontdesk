@@ -6,7 +6,7 @@ export const metadata = { title: "Order overview" };
 export default function OverviewPage() {
   return (
     <Suspense fallback={<OrderSkeleton />}>
-      <Order step="overview" />
+      <Order />
     </Suspense>
   );
 }

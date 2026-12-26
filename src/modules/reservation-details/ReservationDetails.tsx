@@ -2,7 +2,10 @@ import Link from "next/link";
 import { ChevronLeft, DoorOpen, Wrench } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { Panel } from "@/components/frontdesk/Panel";
-import { getReservation } from "@/modules/reservations/services/reservations.service";
+import { getCart } from "@/modules/cart/services/cart.service";
+import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
+import { extensionInCart } from "@/modules/stay/extensionInCart";
+import { getExtensionWindow } from "@/modules/stay/services/extension.service";
 import { ArrivalTrack } from "./components/ArrivalTrack";
 import { BookingSection, GuestSection, PartySection } from "./components/BookingSections";
 import { CheckInCallout } from "./components/CheckInCallout";
@@ -14,7 +17,11 @@ import { PropertyCard } from "./components/PropertyCard";
 import { StaySummary } from "./components/StaySummary";
 
 export async function ReservationDetails({ code }: { code: string }) {
-  const reservation = await getReservation(code);
+  const reservation = await getReservationAfterCheckIn(code);
+  const [extensionWindow, cart] = reservation.current
+    ? await Promise.all([getExtensionWindow(reservation), getCart(code)])
+    : [null, null];
+  const extend = extensionWindow ? { code, window: extensionWindow, inCart: extensionInCart(cart) } : null;
 
   return (
     <Panel className="flex flex-col gap-5 sm:gap-6">
@@ -41,10 +48,10 @@ export async function ReservationDetails({ code }: { code: string }) {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)] lg:gap-6">
         <KeyCard reservation={reservation} />
-        <StaySummary reservation={reservation} />
+        <StaySummary reservation={reservation} extend={extend} />
       </div>
 
-      <CheckInCallout code={reservation.confirmation_code} progress={reservation.check_in_progress} />
+      <CheckInCallout reservation={reservation} />
 
       {reservation.door_access?.offered && reservation.door_access.state === "released" ? (
         <section aria-labelledby="unit-access-heading" className="flex flex-col gap-3">

@@ -3,11 +3,11 @@ import { Doors, DoorsSkeleton } from "@/modules/doors/Doors";
 
 export const metadata = { title: "Unlock doors" };
 
-type Props = PageProps<"/reservations/[code]/doors">;
+type Props = PageProps<"/reservations/[confirmation_code]/doors">;
 
 async function DoorsFromParams({ params }: Props) {
-  const { code } = await params;
-  return <Doors code={decodeURIComponent(code)} />;
+  const { confirmation_code } = await params;
+  return <Doors code={decodeURIComponent(confirmation_code)} />;
 }
 
 export default function DoorsPage(props: Props) {

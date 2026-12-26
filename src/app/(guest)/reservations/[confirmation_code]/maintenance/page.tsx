@@ -3,11 +3,11 @@ import { Maintenance, MaintenanceSkeleton } from "@/modules/maintenance/Maintena
 
 export const metadata = { title: "Maintenance" };
 
-type Props = PageProps<"/reservations/[code]/maintenance">;
+type Props = PageProps<"/reservations/[confirmation_code]/maintenance">;
 
 async function MaintenanceFromParams({ params }: Props) {
-  const { code } = await params;
-  return <Maintenance code={decodeURIComponent(code)} />;
+  const { confirmation_code } = await params;
+  return <Maintenance code={decodeURIComponent(confirmation_code)} />;
 }
 
 export default function MaintenancePage(props: Props) {

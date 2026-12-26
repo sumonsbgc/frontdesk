@@ -31,7 +31,14 @@ export interface ApiChargeQuote {
   items: ApiQuoteItem[];
   taxes: ApiQuoteTax[];
   accommodation: ApiQuoteStay | null;
-  totals: { sub_total: number; total_tax: number; discount: number; due_now: number; refund_due: number; pay_later?: number };
+  totals: {
+    sub_total: number;
+    total_tax: number;
+    discount: number;
+    due_now: number;
+    refund_due: number;
+    pay_later?: number;
+  };
   pay_later?: { pay_now: number; pay_later: number; due_on: string } | null;
 }
 
@@ -44,22 +51,4 @@ export interface CartContents {
   lines: CartLine[];
   checkOut: string | null;
   payLater: boolean;
-}
-
-export interface CardPaymentStart {
-  payment: { id: string; status: string };
-  client_secret: string | null;
-  intent_id: string;
-  intent_status: string;
-  publishable_key: string | null;
-  mode: "sandbox" | "live" | null;
-}
-
-export interface CardPaymentSession {
-  quoteId: string | null;
-  clientSecret: string;
-  publishableKey: string;
-  mode: "sandbox" | "live" | null;
-  amount: number;
-  currency: string;
 }

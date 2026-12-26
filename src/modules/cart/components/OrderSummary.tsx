@@ -35,7 +35,9 @@ function detailOf(line: ApiQuoteItem, found: Found | null, nights: number): stri
 }
 
 function shortDate(day: string): string {
-  return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
 }
 
 export function OrderSummary({ code, cart, addOns, nights }: OrderSummaryProps) {
@@ -51,13 +53,23 @@ export function OrderSummary({ code, cart, addOns, nights }: OrderSummaryProps) 
               <CalendarPlus className="size-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-ink">{payLater ? "Extra night, pay later" : "Extend stay"}</p>
+              <p className="text-[15px] font-semibold text-ink">
+                {payLater ? "Extra night, pay later" : "Extend stay"}
+              </p>
               <p className="text-[13px] text-stone">
-                {pluralize(cart.accommodation.nights_added, "extra night", "extra nights")} · check out {shortDate(cart.accommodation.check_out)}
+                {pluralize(cart.accommodation.nights_added, "extra night", "extra nights")} · check out{" "}
+                {shortDate(cart.accommodation.check_out)}
               </p>
             </div>
-            <span className="text-[15px] font-semibold text-ink tabular-nums">{formatMoney(cart.accommodation.amount, currency)}</span>
-            <RemoveItem code={code} itemId={null} name={payLater ? "pay later" : "the extra nights"} payLater={Boolean(payLater)} />
+            <span className="text-[15px] font-semibold text-ink tabular-nums">
+              {formatMoney(cart.accommodation.amount, currency)}
+            </span>
+            <RemoveItem
+              code={code}
+              itemId={null}
+              name={payLater ? "pay later" : "the extra nights"}
+              payLater={Boolean(payLater)}
+            />
           </li>
         ) : null}
         {cart.items.map((line, index) => {
@@ -72,8 +84,12 @@ export function OrderSummary({ code, cart, addOns, nights }: OrderSummaryProps) 
                 <p className="text-[15px] font-semibold text-ink">{line.title}</p>
                 <p className="text-[13px] text-stone">{detailOf(line, found, nights)}</p>
               </div>
-              <span className="text-[15px] font-semibold text-ink tabular-nums">{formatMoney(line.amount, currency)}</span>
-              {line.add_on_item_id && !payLater ? <RemoveItem code={code} itemId={line.add_on_item_id} name={line.title} /> : null}
+              <span className="text-[15px] font-semibold text-ink tabular-nums">
+                {formatMoney(line.amount, currency)}
+              </span>
+              {line.add_on_item_id && !payLater ? (
+                <RemoveItem code={code} itemId={line.add_on_item_id} name={line.title} />
+              ) : null}
             </li>
           );
         })}
@@ -111,7 +127,13 @@ export function OrderSummary({ code, cart, addOns, nights }: OrderSummaryProps) 
             </div>
           </>
         ) : null}
-        <div className={payLater ? "flex items-baseline justify-between gap-4" : "mt-1 flex items-baseline justify-between gap-4 border-t border-line pt-3"}>
+        <div
+          className={
+            payLater
+              ? "flex items-baseline justify-between gap-4"
+              : "mt-1 flex items-baseline justify-between gap-4 border-t border-line pt-3"
+          }
+        >
           <dt className="font-bold text-ink">{payLater ? "Due now" : "Total"}</dt>
           <dd className="text-[22px] font-bold text-brand">{formatMoney(cart.totals.due_now, currency)}</dd>
         </div>

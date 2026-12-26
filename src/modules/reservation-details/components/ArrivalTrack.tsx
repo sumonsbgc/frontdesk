@@ -1,20 +1,33 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ApiCheckInDetails } from "@/modules/reservations/types";
+import type { ApiCheckInDetails, ArrivalState, IdReview } from "@/modules/reservations/types";
 
 type Step = { label: string; done: boolean; note: string };
+
+const ID_NOTES: Record<IdReview, string> = {
+  approved: "Approved",
+  pending: "Waiting for review",
+  rejected: "Needs a new photo",
+};
+
+const ARRIVAL_NOTES: Record<ArrivalState, string> = {
+  expected: "Not yet",
+  checked_in: "Welcome in",
+  checked_out: "Checked out",
+};
+
+function idNote(details: ApiCheckInDetails): string {
+  if (details.id_document.review) return ID_NOTES[details.id_document.review];
+  return details.id_document.submitted ? ID_NOTES.pending : "Not submitted";
+}
 
 function stepsOf(details: ApiCheckInDetails): Step[] {
   return [
     { label: "Check-in form", done: details.form_submitted, note: details.form_submitted ? "Submitted" : "Not submitted" },
-    {
-      label: "Photo ID",
-      done: details.id_document.verified,
-      note: details.id_document.verified ? "Verified" : details.id_document.submitted ? "Waiting for review" : "Not submitted",
-    },
+    { label: "Photo ID", done: details.id_document.review === "approved", note: idNote(details) },
     { label: "Agreement", done: details.agreement_signed, note: details.agreement_signed ? "Signed" : "Not signed" },
-    { label: "Deposit", done: details.deposit_secured, note: details.deposit_secured ? "Secured" : "Not secured" },
-    { label: "Checked in", done: details.checked_in, note: details.checked_in ? "Welcome in" : "Not yet" },
+    { label: "Security deposit", done: details.security_deposit_held, note: details.security_deposit_held ? "Held" : "Not held" },
+    { label: "Checked in", done: details.arrival !== "expected", note: ARRIVAL_NOTES[details.arrival] },
   ];
 }
 
