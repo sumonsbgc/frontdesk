@@ -21,13 +21,17 @@ const linesSchema = z
 
 type CartChange = { count: number };
 
-async function change(code: string, apply: (contents: CartContents) => CartContents): Promise<ActionResult<CartChange>> {
+async function change(
+  code: string,
+  apply: (contents: CartContents) => CartContents,
+): Promise<ActionResult<CartChange>> {
   const parsedCode = codeSchema.safeParse(code);
   if (!parsedCode.success) return toInvalidInput(parsedCode.error);
 
   try {
     const next = apply(cartContents(await getCart(parsedCode.data)));
-    if (next.lines.length > MAX_LINES) return { ok: false, code: ErrorCode.VALIDATION_FAILED, message: `Your cart can hold up to ${MAX_LINES} items.` };
+    if (next.lines.length > MAX_LINES)
+      return { ok: false, code: ErrorCode.VALIDATION_FAILED, message: `Your cart can hold up to ${MAX_LINES} items.` };
     const cart = await saveCart(parsedCode.data, next);
     return { ok: true, data: { count: cartCount(cart) } };
   } catch (error) {
@@ -42,7 +46,11 @@ export async function addToCart(code: string, lines: CartLine[]): Promise<Action
   if (!parsed.success) return toInvalidInput(parsed.error);
   const added = new Map(parsed.data.map((line) => [line.itemId, line]));
 
-  return change(code, (current) => ({ ...current, payLater: false, lines: [...current.lines.filter((line) => !added.has(line.itemId)), ...added.values()] }));
+  return change(code, (current) => ({
+    ...current,
+    payLater: false,
+    lines: [...current.lines.filter((line) => !added.has(line.itemId)), ...added.values()],
+  }));
 }
 
 export async function removeFromCart(code: string, itemIds: string[]): Promise<ActionResult<CartChange>> {

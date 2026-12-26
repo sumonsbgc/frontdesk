@@ -15,6 +15,7 @@ export interface ApiReservationSummary {
   check_in: string;
   check_out: string;
   current: boolean;
+  check_in_required: boolean;
 }
 
 export interface ApiSignedIn {
@@ -22,12 +23,15 @@ export interface ApiSignedIn {
   token_type: "Bearer";
   expires_at: string;
   guest?: ApiGuest;
-  scope: { method: SignInMethod; reservation: string | null; limited: boolean };
+  scope: { method: SignInMethod; reservation: string | null };
   reservations?: ApiReservationSummary[];
 }
 
-export interface ApiReservationCodeSent {
-  channel: "email" | "identity";
-  masked_email: string | null;
-  confirmation_code: string;
+export interface ApiBookingCheckIn {
+  open: boolean;
+  submitted: boolean;
+}
+
+export interface ApiBookingSignedIn extends ApiSignedIn {
+  check_in: ApiBookingCheckIn;
 }

@@ -9,7 +9,7 @@ const LISTING_PHOTO_HOSTS = [
 ];
 
 function pmsImagePattern() {
-  const base = process.env.PMS_API_BASE_URL;
+  const base = process.env.METRO_API_BASE_URL;
   if (!base) return [];
   const url = new URL(base);
   return [

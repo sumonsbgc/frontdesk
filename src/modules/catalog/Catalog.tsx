@@ -1,5 +1,5 @@
 import { getCart } from "@/modules/cart/services/cart.service";
-import { getReservation } from "@/modules/reservations/services/reservations.service";
+import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
 import { getExtensionWindow } from "@/modules/stay/services/extension.service";
 import { EXTEND_STAY_SLUG, isPayLater, offersTile, opensDetails, targetFor } from "./addons";
 import { AddOnDetails } from "./components/AddOnDetails";
@@ -14,7 +14,7 @@ type CatalogProps = {
 };
 
 export async function Catalog({ code, nights, contactPhone, selectedSlug }: CatalogProps) {
-  const [addOns, cart, reservation] = await Promise.all([getAddOns(), getCart(code), getReservation(code)]);
+  const [addOns, cart, reservation] = await Promise.all([getAddOns(), getCart(code), getReservationAfterCheckIn(code)]);
   const extensionWindow = await getExtensionWindow(reservation);
   const payLaterInCart = Boolean(cart?.pay_later);
   const payLaterAddOn = addOns.find(isPayLater) ?? null;

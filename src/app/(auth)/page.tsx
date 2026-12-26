@@ -8,7 +8,9 @@ function single(value: string | string[] | undefined): string | null {
 
 async function SignInFromQuery({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const query = await searchParams;
-  return <SignIn next={single(query.next)} presetCode={single(query.code)} notice={single(query.notice)} />;
+  return (
+    <SignIn next={single(query.next)} presetCode={single(query.confirmation_code)} notice={single(query.notice)} />
+  );
 }
 
 export default function SignInPage({ searchParams }: PageProps<"/">) {

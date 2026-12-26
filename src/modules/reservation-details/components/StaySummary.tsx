@@ -3,7 +3,7 @@ import { CalendarClock, CalendarPlus, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { cn, formatClock, formatMoney, pluralize } from "@/lib/utils";
-import { payLaterDue } from "@/modules/cart/payLater";
+import { payLaterDue } from "@/modules/payment/utils/payLaterDue";
 import type { ApiReservation } from "@/modules/reservations/types";
 import { TONE_CLASSES, humanize, longDay, reservationTone } from "../detailFormat";
 

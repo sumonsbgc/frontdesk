@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, Wrench } from "lucide-react";
 import { Panel } from "@/components/frontdesk/Panel";
 import { cn } from "@/lib/utils";
-import { getReservation } from "@/modules/reservations/services/reservations.service";
+import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
 import { MaintenanceForm } from "./components/MaintenanceForm";
 import { getMaintenance } from "./services/maintenance.service";
 import type { MaintenanceRequest } from "./types";
@@ -15,24 +15,33 @@ const STATUS_TONE: Record<MaintenanceRequest["status"], string> = {
 };
 
 function sentOn(iso: string, timeZone: string | null): string {
-  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: timeZone ?? undefined }).format(new Date(iso));
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: timeZone ?? undefined,
+  }).format(new Date(iso));
 }
 
 export async function Maintenance({ code }: { code: string }) {
-  const [overview, reservation] = await Promise.all([getMaintenance(code), getReservation(code)]);
+  const [overview, reservation] = await Promise.all([getMaintenance(code), getReservationAfterCheckIn(code)]);
   const labels = new Map(overview.types.map((type) => [type.value, type.label]));
   const timeZone = reservation.listing?.timezone ?? null;
 
   return (
     <Panel className="flex flex-col gap-5 sm:gap-6">
       <header className="flex flex-col gap-1">
-        <Link href={`/reservations/${encodeURIComponent(code)}`} className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand">
+        <Link
+          href={`/reservations/${encodeURIComponent(code)}`}
+          className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand"
+        >
           <ChevronLeft className="size-4" aria-hidden />
           Back to reservation
         </Link>
         <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Maintenance</h1>
         <p className="text-[14px] text-stone">
-          {reservation.listing?.name ?? "Your stay"} · {reservation.confirmation_code}
+          {reservation.listing?.name ?? "Your stay"} · Confirmation code {reservation.confirmation_code}
         </p>
       </header>
 
@@ -40,7 +49,9 @@ export async function Maintenance({ code }: { code: string }) {
         {reservation.current ? (
           <MaintenanceForm code={code} types={overview.types} />
         ) : (
-          <p className="rounded-3xl border border-line bg-paper p-5 text-[14px] text-stone">This stay has ended. Call us if you still need help.</p>
+          <p className="rounded-3xl border border-line bg-paper p-5 text-[14px] text-stone">
+            This stay has ended. Call us if you still need help.
+          </p>
         )}
 
         <section aria-labelledby="requests-heading" className="rounded-3xl border border-line bg-white p-5 sm:p-6">
@@ -48,7 +59,9 @@ export async function Maintenance({ code }: { code: string }) {
             Your requests
           </h2>
           {overview.results.length === 0 ? (
-            <p className="mt-2 text-[14px] text-stone">Nothing reported yet. Requests you send show here with their status.</p>
+            <p className="mt-2 text-[14px] text-stone">
+              Nothing reported yet. Requests you send show here with their status.
+            </p>
           ) : (
             <ul className="mt-3 flex flex-col divide-y divide-line">
               {overview.results.map((request) => (
@@ -59,10 +72,21 @@ export async function Maintenance({ code }: { code: string }) {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-[14.5px] font-semibold text-ink">{request.title ?? "Maintenance request"}</p>
-                      <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", STATUS_TONE[request.status])}>{request.status_label}</span>
+                      <span
+                        className={cn(
+                          "rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
+                          STATUS_TONE[request.status],
+                        )}
+                      >
+                        {request.status_label}
+                      </span>
                     </div>
                     <p className="text-[12.5px] text-stone">
-                      {[sentOn(request.created_at, timeZone), ...request.types.map((type) => labels.get(type) ?? type), request.photos > 0 ? `${request.photos} photo${request.photos === 1 ? "" : "s"}` : null]
+                      {[
+                        sentOn(request.created_at, timeZone),
+                        ...request.types.map((type) => labels.get(type) ?? type),
+                        request.photos > 0 ? `${request.photos} photo${request.photos === 1 ? "" : "s"}` : null,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

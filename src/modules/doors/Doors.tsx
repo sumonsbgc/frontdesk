@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { Panel } from "@/components/frontdesk/Panel";
-import { getReservation } from "@/modules/reservations/services/reservations.service";
+import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
 import { DoorCard } from "./components/DoorCard";
 import { UnitAccess } from "./components/UnitAccess";
 import { doorHold } from "./holds";
@@ -12,18 +12,21 @@ import { getDoors } from "./services/doors.service";
 function Header({ code }: { code: string }) {
   return (
     <header className="flex flex-col gap-1">
-      <Link href="/reservations" className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand">
+      <Link
+        href="/reservations"
+        className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand"
+      >
         <ChevronLeft className="size-4" aria-hidden />
         Back to front desk
       </Link>
       <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Unlock doors</h1>
-      <p className="text-[14px] text-stone">{code}</p>
+      <p className="text-[14px] text-stone">Confirmation code {code}</p>
     </header>
   );
 }
 
 export async function Doors({ code }: { code: string }) {
-  const reservation = await getReservation(code);
+  const reservation = await getReservationAfterCheckIn(code);
   const access = reservation.door_access;
 
   if (!access?.offered) notFound();

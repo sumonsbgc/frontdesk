@@ -3,7 +3,7 @@ import { Panel } from "@/components/frontdesk/Panel";
 import { CartButton, CartButtonSkeleton } from "@/modules/cart/components/CartButton";
 import { Catalog, CatalogSkeleton } from "@/modules/catalog/Catalog";
 import { NoBookings, SelectedBooking } from "@/modules/reservations/Reservations";
-import { getReservation, getSelectedBooking } from "@/modules/reservations/services/reservations.service";
+import { getReservationAfterCheckIn, getSelectedBooking } from "@/modules/reservations/services/reservations.service";
 
 function Welcome() {
   return (
@@ -26,7 +26,7 @@ export async function Home({ addon }: { addon: Promise<string | null> }) {
     );
   }
 
-  const [reservation, selectedSlug] = await Promise.all([getReservation(selected.confirmation_code), addon]);
+  const [reservation, selectedSlug] = await Promise.all([getReservationAfterCheckIn(selected.confirmation_code), addon]);
 
   return (
     <Panel className="flex flex-col gap-6 sm:gap-8">

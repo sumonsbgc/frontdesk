@@ -1,52 +1,45 @@
 import "server-only";
 
-import { callAsApp, callAsGuest, pmsAsApp, pmsAsGuest } from "@/lib/api/pms";
+import { apiV1 } from "@/lib/api/Api";
+import { callApi } from "@/lib/api/callApi";
+import { callPmsApi } from "@/lib/api/callPmsApi";
+import { envelope } from "@/lib/api/envelope";
+import { clientTokenHeaders } from "@/lib/auth/client-token";
 import type { PmsEnvelope } from "@/lib/api/type";
-import type { ApiReservationCodeSent, ApiSignedIn } from "../types";
+import type { ApiBookingSignedIn, ApiSignedIn } from "../types";
 
 export function sendEmailCode(email: string) {
-  return callAsApp("sendEmailCode", () => pmsAsApp.post<PmsEnvelope<null>>("frontdesk/auth/email-code", { email }));
+  return envelope(
+    callPmsApi("sendEmailCode", async () =>
+      apiV1.post<PmsEnvelope<null>>("frontdesk/auth/email-code", { email }, { headers: await clientTokenHeaders() }),
+    ),
+  );
 }
 
 export function verifyEmailCode(email: string, code: string) {
-  return callAsApp("verifyEmailCode", () =>
-    pmsAsApp.post<PmsEnvelope<ApiSignedIn>>("frontdesk/auth/email-code/verify", { email, code }),
+  return envelope(
+    callPmsApi("verifyEmailCode", async () =>
+      apiV1.post<PmsEnvelope<ApiSignedIn>>(
+        "frontdesk/auth/email-code/verify",
+        { email, code },
+        { headers: await clientTokenHeaders() },
+      ),
+    ),
   );
 }
 
-export function sendReservationCode(confirmationCode: string) {
-  return callAsApp("sendReservationCode", () =>
-    pmsAsApp.post<PmsEnvelope<ApiReservationCodeSent>>("frontdesk/auth/reservation-code", {
-      confirmation_code: confirmationCode,
-    }),
-  );
-}
-
-export function verifyReservationCode(confirmationCode: string, code: string) {
-  return callAsApp("verifyReservationCode", () =>
-    pmsAsApp.post<PmsEnvelope<ApiSignedIn>>("frontdesk/auth/reservation-code/verify", {
-      confirmation_code: confirmationCode,
-      code,
-    }),
-  );
-}
-
-export function verifyIdentity(confirmationCode: string, lastName: string, checkIn: string) {
-  return callAsApp("verifyIdentity", () =>
-    pmsAsApp.post<PmsEnvelope<ApiSignedIn>>("frontdesk/auth/identity", {
-      confirmation_code: confirmationCode,
-      last_name: lastName,
-      check_in: checkIn,
-    }),
-  );
-}
-
-export function exchangeCheckInLink(token: string) {
-  return callAsApp("exchangeCheckInLink", () =>
-    pmsAsApp.post<PmsEnvelope<ApiSignedIn>>("frontdesk/auth/link/exchange", { token }),
+export function signInWithConfirmationCode(confirmationCode: string) {
+  return envelope(
+    callPmsApi("signInWithConfirmationCode", async () =>
+      apiV1.post<PmsEnvelope<ApiBookingSignedIn>>(
+        "frontdesk/auth/confirmation-code",
+        { confirmation_code: confirmationCode },
+        { headers: await clientTokenHeaders() },
+      ),
+    ),
   );
 }
 
 export function revokeGuestToken() {
-  return callAsGuest("revokeGuestToken", () => pmsAsGuest.post<PmsEnvelope<null>>("frontdesk/auth/logout"));
+  return envelope(callApi("revokeGuestToken", () => apiV1.post<PmsEnvelope<null>>("frontdesk/auth/logout")));
 }

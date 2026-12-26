@@ -15,7 +15,8 @@ const WAYS: { value: Way; label: string }[] = [
 
 const NOTICES: Record<string, string> = {
   expired: "You were signed out. Sign in again to continue.",
-  "link-used": "That check-in link was already used or has expired. Confirm your booking below to get back in.",
+  "link-closed":
+    "We could not find a current booking with that confirmation code. Check the confirmation code or sign in with your email.",
 };
 
 type SignInProps = {
@@ -31,7 +32,11 @@ export function SignIn({ next, presetCode, notice }: SignInProps) {
   return (
     <div className="flex flex-col gap-6">
       {noticeText ? <FormNotice tone="error">{noticeText}</FormNotice> : null}
-      <div role="tablist" aria-label="How to find your booking" className="grid grid-cols-2 rounded-full bg-white p-1 shadow-capsule-line">
+      <div
+        role="tablist"
+        aria-label="How to find your booking"
+        className="grid grid-cols-2 rounded-full bg-white p-1 shadow-capsule-line"
+      >
         {WAYS.map((option) => (
           <button
             key={option.value}

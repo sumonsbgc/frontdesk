@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { EXPIRED_COOKIE, SESSION_COOKIE, SIGN_IN_PATH, TOKEN_COOKIE } from "@/lib/auth/constants";
+import { withClientToken } from "@/lib/auth/client-token";
 import { unseal } from "@/lib/auth/signed";
 
 const GUEST_AREA = "/reservations";
+const SIGNED_IN_AREAS = [GUEST_AREA, "/payment"];
 const BOOKING_PATH = /^\/reservations\/([A-Za-z0-9_-]{4,40})(?:\/|$)/;
 
 function isGuestArea(pathname: string): boolean {
-  return pathname === GUEST_AREA || pathname.startsWith(`${GUEST_AREA}/`);
+  return SIGNED_IN_AREAS.some((area) => pathname === area || pathname.startsWith(`${area}/`));
 }
 
 function signOutNow(request: NextRequest) {
@@ -19,32 +21,41 @@ function signOutNow(request: NextRequest) {
   return response;
 }
 
+const CHECK_IN_PATH = /^\/reservations\/([A-Za-z0-9_-]{4,40})\/check-in\/?$/;
+
 function signInFirst(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const checkInBooking = CHECK_IN_PATH.exec(pathname)?.[1];
+  if (checkInBooking) return NextResponse.redirect(new URL(`/checkin/${checkInBooking}`, request.url));
   const url = new URL(SIGN_IN_PATH, request.url);
   url.searchParams.set("next", `${pathname}${search}`);
   const booking = BOOKING_PATH.exec(pathname)?.[1];
-  if (booking && booking !== "overview") url.searchParams.set("code", booking);
+  if (booking && booking !== "overview") url.searchParams.set("confirmation_code", booking);
   return NextResponse.redirect(url);
 }
 
-export function proxy(request: NextRequest) {
+function route(request: NextRequest): NextResponse {
   const { pathname, searchParams } = request.nextUrl;
 
   if (searchParams.get("logout") === "1") return signOutNow(request);
 
-  const signedIn =
-    !!request.cookies.get(TOKEN_COOKIE)?.value && !!unseal(request.cookies.get(SESSION_COOKIE)?.value);
+  const signedIn = !!request.cookies.get(TOKEN_COOKIE)?.value && !!unseal(request.cookies.get(SESSION_COOKIE)?.value);
 
   if (isGuestArea(pathname) && !signedIn) return signInFirst(request);
 
-  if ((pathname === SIGN_IN_PATH || pathname === "/verify") && signedIn && !searchParams.has("code")) {
+  if ((pathname === SIGN_IN_PATH || pathname === "/verify") && signedIn && !searchParams.has("confirmation_code")) {
     return NextResponse.redirect(new URL(GUEST_AREA, request.url));
   }
 
   return NextResponse.next();
 }
 
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  return withClientToken(request, route(request));
+}
+
 export const config = {
-  matcher: ["/", "/verify", "/reservations/:path*", "/checkin/:path*"],
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|.*\\.(?:js|css|png|jpg|jpeg|svg|gif|ico|webp|woff|woff2|ttf|otf|eot)$).*)",
+  ],
 };

@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { FormNotice } from "@/components/frontdesk/FormNotice";
 import { TextField } from "@/components/frontdesk/TextField";
-import { requestBookingAccess } from "../actions/auth.actions";
+import { signInWithBooking } from "../actions/auth.actions";
 import { confirmationCodeSchema } from "../schemas/signIn.schemas";
 
 export function BookingCodeForm({ next, presetCode }: { next: string | null; presetCode: string | null }) {
@@ -19,7 +19,7 @@ export function BookingCodeForm({ next, presetCode }: { next: string | null; pre
     onSubmit: ({ value }) => {
       setFailure(null);
       startTransition(async () => {
-        const result = await requestBookingAccess(value, next);
+        const result = await signInWithBooking(value, next);
         if (!result.ok) setFailure(result.message);
       });
     },
@@ -43,18 +43,18 @@ export function BookingCodeForm({ next, presetCode }: { next: string | null; pre
             autoCapitalize="characters"
             spellCheck={false}
             placeholder="e.g. HM2X9K4P"
-            className="font-mono tracking-[0.08em] uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
+            className="font-mono tracking-[0.08em] placeholder:font-sans placeholder:tracking-normal"
             value={field.state.value}
             onChange={(event) => field.handleChange(event.target.value)}
             onBlur={field.handleBlur}
             error={field.state.meta.errors[0]?.message}
-            hint="It's in your booking confirmation. We'll send a code to the email on the booking."
+            hint="It's in your booking confirmation."
           />
         )}
       </form.Field>
       {failure ? <FormNotice tone="error">{failure}</FormNotice> : null}
       <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Finding your booking…" : "Find my booking"}
+        {pending ? "Opening your booking…" : "Open my booking"}
         {pending ? null : <ArrowRight aria-hidden />}
       </Button>
     </form>

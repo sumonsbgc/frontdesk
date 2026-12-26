@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, DoorOpen, Wrench } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { Panel } from "@/components/frontdesk/Panel";
-import { getReservation } from "@/modules/reservations/services/reservations.service";
+import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
 import { ArrivalTrack } from "./components/ArrivalTrack";
 import { BookingSection, GuestSection, PartySection } from "./components/BookingSections";
 import { CheckInCallout } from "./components/CheckInCallout";
@@ -14,7 +14,7 @@ import { PropertyCard } from "./components/PropertyCard";
 import { StaySummary } from "./components/StaySummary";
 
 export async function ReservationDetails({ code }: { code: string }) {
-  const reservation = await getReservation(code);
+  const reservation = await getReservationAfterCheckIn(code);
 
   return (
     <Panel className="flex flex-col gap-5 sm:gap-6">

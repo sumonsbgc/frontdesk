@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { ErrorCode, type ActionResult } from "@/lib/api/errors/AppError";
 import { toFailure, toInvalidInput } from "@/lib/api/errors/actionResult";
-import { GUEST_HOME_PATH } from "@/lib/auth/constants";
+import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { cartContents, getCart, saveCart } from "@/modules/cart/services/cart.service";
 import { getAddOns } from "@/modules/catalog/services/catalog.service";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
@@ -76,7 +76,7 @@ export async function submitCheckInAction(code: string, answers: CheckInAnswers,
     const added = new Set(lines.map((line) => line.itemId));
     const merged = [...current.lines.filter((line) => !added.has(line.itemId)), ...lines].slice(0, MAX_LINES);
     await saveCart(parsed.data.code, { ...current, lines: merged });
-    return { ok: true, data: { next: `${GUEST_HOME_PATH}/overview?from=check-in`, extras: lines.length } };
+    return { ok: true, data: { next: `${PAYMENT_PATH}?from=check-in`, extras: lines.length } };
   } catch {
     return { ok: true, data: { next: `${done}&extras=failed`, extras: 0 } };
   } finally {

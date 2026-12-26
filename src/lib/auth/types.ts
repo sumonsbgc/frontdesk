@@ -1,4 +1,4 @@
-export type SignInMethod = "email_code" | "reservation_code" | "identity" | "link";
+export type SignInMethod = "email_code" | "confirmation_code";
 
 export interface SessionGuest {
   id: string;
@@ -10,7 +10,6 @@ export interface SessionGuest {
 export interface SessionScope {
   method: SignInMethod;
   reservation: string | null;
-  limited: boolean;
 }
 
 export interface GuestSession {
@@ -18,7 +17,4 @@ export interface GuestSession {
   scope: SessionScope;
 }
 
-export type PendingSignIn =
-  | { kind: "email"; email: string }
-  | { kind: "reservation"; confirmationCode: string; maskedEmail: string }
-  | { kind: "identity"; confirmationCode: string };
+export type PendingSignIn = { kind: "email"; email: string };

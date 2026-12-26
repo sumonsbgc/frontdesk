@@ -83,10 +83,22 @@ function ScanCard({ channel, phone, code }: { channel: SupportChannel; phone: st
   return (
     <div className="flex flex-col items-center gap-4 rounded-[22px] bg-paper px-6 py-6 text-center">
       <div className="relative rounded-[18px] bg-white p-3.5 shadow-[0_1px_0_rgb(0_0_0/0.04),0_10px_24px_-12px_rgb(15_15_25/0.25)]">
-        <span aria-hidden className="absolute -top-px -left-px size-5 rounded-tl-[18px] border-t-[3px] border-l-[3px] border-brand" />
-        <span aria-hidden className="absolute -top-px -right-px size-5 rounded-tr-[18px] border-t-[3px] border-r-[3px] border-brand" />
-        <span aria-hidden className="absolute -bottom-px -left-px size-5 rounded-bl-[18px] border-b-[3px] border-l-[3px] border-brand" />
-        <span aria-hidden className="absolute -right-px -bottom-px size-5 rounded-br-[18px] border-r-[3px] border-b-[3px] border-brand" />
+        <span
+          aria-hidden
+          className="absolute -top-px -left-px size-5 rounded-tl-[18px] border-t-[3px] border-l-[3px] border-brand"
+        />
+        <span
+          aria-hidden
+          className="absolute -top-px -right-px size-5 rounded-tr-[18px] border-t-[3px] border-r-[3px] border-brand"
+        />
+        <span
+          aria-hidden
+          className="absolute -bottom-px -left-px size-5 rounded-bl-[18px] border-b-[3px] border-l-[3px] border-brand"
+        />
+        <span
+          aria-hidden
+          className="absolute -right-px -bottom-px size-5 rounded-br-[18px] border-r-[3px] border-b-[3px] border-brand"
+        />
         <QRCodeSVG
           value={scanPayload(channel, phone, code)}
           size={176}
@@ -145,7 +157,7 @@ export function SupportTile({ channel, phone, code, className, children }: Suppo
               </div>
 
               <p className="rounded-full bg-paper px-3.5 py-1.5 text-[13px] text-stone">
-                Your booking <span className="font-mono font-semibold tracking-[0.06em] text-ink">{code}</span>
+                Confirmation code <span className="font-mono font-semibold tracking-[0.06em] text-ink">{code}</span>
               </p>
 
               <div className="flex w-full flex-col gap-2.5 pointer-fine:sm:hidden">

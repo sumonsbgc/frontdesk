@@ -22,13 +22,17 @@ export async function CheckIn({ code, justSubmitted, extrasFailed }: CheckInProp
   return (
     <Panel className="flex flex-col gap-5 sm:gap-6">
       <header className="flex flex-col gap-1">
-        <Link href={detailsHref} className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand">
+        <Link
+          href={detailsHref}
+          className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand"
+        >
           <ChevronLeft className="size-4" aria-hidden />
           Back to reservation
         </Link>
         <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Online check-in</h1>
         <p className="text-[14px] text-stone">
-          {reservation.listing?.name ?? "Your stay"} · {formatStayDay(reservation.check_in)} to {formatStayDay(reservation.check_out)} · {reservation.confirmation_code}
+          {reservation.listing?.name ?? "Your stay"} · {formatStayDay(reservation.check_in)} to{" "}
+          {formatStayDay(reservation.check_out)} · Confirmation code {reservation.confirmation_code}
         </p>
       </header>
 
@@ -51,7 +55,9 @@ function Closed() {
       <Lock className="mt-0.5 size-5 shrink-0 text-stone" aria-hidden />
       <div>
         <h2 className="text-[18px] font-bold text-ink">Check-in is closed</h2>
-        <p className="mt-1 text-[14px] text-stone">This booking has ended or was cancelled, so the check-in form can no longer be filled in.</p>
+        <p className="mt-1 text-[14px] text-stone">
+          This booking has ended or was cancelled, so the check-in form can no longer be filled in.
+        </p>
       </div>
     </section>
   );

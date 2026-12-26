@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { toFailure, toInvalidInput } from "@/lib/api/errors/actionResult";
 import { AppError, ErrorCode, type ActionResult } from "@/lib/api/errors/AppError";
-import { GUEST_HOME_PATH, SIGN_IN_PATH } from "@/lib/auth/constants";
+import { SIGN_IN_PATH } from "@/lib/auth/constants";
 import {
   endGuestSession,
   forgetPendingSignIn,
@@ -12,31 +12,41 @@ import {
   rememberPendingSignIn,
   selectReservation,
 } from "@/lib/auth/guest-session";
+import { checkInPath, reservationPath } from "@/lib/auth/paths";
+import type { GuestSession } from "@/lib/auth/types";
 import {
   confirmationCodeSchema,
   emailSchema,
-  identitySchema,
   oneTimeCodeSchema,
   type ConfirmationCodeInput,
   type EmailInput,
-  type IdentityInput,
 } from "../schemas/signIn.schemas";
-import {
-  exchangeCheckInLink,
-  revokeGuestToken,
-  sendEmailCode,
-  sendReservationCode,
-  verifyEmailCode,
-  verifyIdentity,
-  verifyReservationCode,
-} from "../services/auth.service";
+import { revokeGuestToken, sendEmailCode, signInWithConfirmationCode, verifyEmailCode } from "../services/auth.service";
 import { landingPath, openSession } from "../services/session.service";
+import type { ApiBookingSignedIn } from "../types";
 
 const VERIFY_PATH = "/verify";
 const PENDING_EXPIRED = "Your sign-in timed out. Start again.";
+const LINK_CODE = /^[A-Za-z0-9_-]{4,40}$/;
 
 function verifyPath(next?: string | null): string {
   return next ? `${VERIFY_PATH}?next=${encodeURIComponent(next)}` : VERIFY_PATH;
+}
+
+function sameBooking(a: string | null, b: string): boolean {
+  return a !== null && a.toUpperCase() === b.toUpperCase();
+}
+
+function bookingLandingPath(signedIn: ApiBookingSignedIn, code: string): string {
+  return signedIn.check_in.open && !signedIn.check_in.submitted ? checkInPath(code) : reservationPath(code);
+}
+
+async function openBooking(code: string): Promise<string> {
+  const { data } = await signInWithConfirmationCode(code);
+  const booked = data.scope.reservation ?? code;
+  await openSession(data);
+  await selectReservation(booked);
+  return bookingLandingPath(data, booked);
 }
 
 export async function requestEmailCode(input: EmailInput, next?: string | null): Promise<ActionResult> {
@@ -52,21 +62,17 @@ export async function requestEmailCode(input: EmailInput, next?: string | null):
   redirect(verifyPath(next));
 }
 
-export async function requestBookingAccess(input: ConfirmationCodeInput, next?: string | null): Promise<ActionResult> {
+export async function signInWithBooking(input: ConfirmationCodeInput, next?: string | null): Promise<ActionResult> {
   const parsed = confirmationCodeSchema.safeParse(input);
   if (!parsed.success) return toInvalidInput(parsed.error);
 
+  let destination: string;
   try {
-    const { data } = await sendReservationCode(parsed.data.confirmationCode);
-    await rememberPendingSignIn(
-      data.channel === "email"
-        ? { kind: "reservation", confirmationCode: data.confirmation_code, maskedEmail: data.masked_email ?? "" }
-        : { kind: "identity", confirmationCode: data.confirmation_code },
-    );
+    destination = await openBooking(parsed.data.confirmationCode);
   } catch (error) {
     return toFailure(error);
   }
-  redirect(verifyPath(next));
+  redirect(next && destination === reservationPath(parsed.data.confirmationCode) ? landingPath(next) : destination);
 }
 
 export type CodeFormState = ActionResult<null> | null;
@@ -78,12 +84,9 @@ export async function submitSignInCode(_previous: CodeFormState, form: FormData)
   let destination: string;
   try {
     const pending = await getPendingSignIn();
-    if (!pending || pending.kind === "identity") throw new AppError(ErrorCode.VALIDATION_FAILED, PENDING_EXPIRED);
+    if (!pending) throw new AppError(ErrorCode.VALIDATION_FAILED, PENDING_EXPIRED);
 
-    const { data } =
-      pending.kind === "email"
-        ? await verifyEmailCode(pending.email, parsed.data.code)
-        : await verifyReservationCode(pending.confirmationCode, parsed.data.code);
+    const { data } = await verifyEmailCode(pending.email, parsed.data.code);
     await openSession(data);
     destination = landingPath(form.get("next")?.toString());
   } catch (error) {
@@ -95,33 +98,14 @@ export async function submitSignInCode(_previous: CodeFormState, form: FormData)
 export async function resendSignInCode(): Promise<ActionResult> {
   try {
     const pending = await getPendingSignIn();
-    if (!pending || pending.kind === "identity") throw new AppError(ErrorCode.VALIDATION_FAILED, PENDING_EXPIRED);
+    if (!pending) throw new AppError(ErrorCode.VALIDATION_FAILED, PENDING_EXPIRED);
 
-    if (pending.kind === "email") await sendEmailCode(pending.email);
-    else await sendReservationCode(pending.confirmationCode);
+    await sendEmailCode(pending.email);
     await rememberPendingSignIn(pending);
     return { ok: true, data: undefined };
   } catch (error) {
     return toFailure(error);
   }
-}
-
-export async function submitIdentity(input: IdentityInput, next?: string | null): Promise<ActionResult> {
-  const parsed = identitySchema.safeParse(input);
-  if (!parsed.success) return toInvalidInput(parsed.error);
-
-  let destination: string;
-  try {
-    const pending = await getPendingSignIn();
-    if (pending?.kind !== "identity") throw new AppError(ErrorCode.VALIDATION_FAILED, PENDING_EXPIRED);
-
-    const { data } = await verifyIdentity(pending.confirmationCode, parsed.data.lastName, parsed.data.checkIn);
-    await openSession(data);
-    destination = landingPath(next);
-  } catch (error) {
-    return toFailure(error);
-  }
-  redirect(destination);
 }
 
 export async function startOver(): Promise<void> {
@@ -135,48 +119,28 @@ export async function signOut(): Promise<void> {
   redirect(SIGN_IN_PATH);
 }
 
-const LINK_TOKEN_LENGTH = 48;
-const LINK_CODE = /^[A-Za-z0-9_-]{4,40}$/;
-
-function checkInPathFor(code: string): string {
-  return `${GUEST_HOME_PATH}/${encodeURIComponent(code)}/check-in`;
+function signInForLink(code: string): string {
+  return `${SIGN_IN_PATH}?${new URLSearchParams({ code, notice: "link-closed" }).toString()}`;
 }
 
-function signInForLink(code: string, notice?: string): string {
-  const query = new URLSearchParams({ code, next: checkInPathFor(code) });
-  if (notice) query.set("notice", notice);
-  return `${SIGN_IN_PATH}?${query.toString()}`;
+function sessionCovers(session: GuestSession | null, code: string): boolean {
+  if (!session) return false;
+  return session.scope.reservation === null || sameBooking(session.scope.reservation, code);
 }
 
-function sameBooking(a: string | null, b: string): boolean {
-  return a !== null && a.toUpperCase() === b.toUpperCase();
-}
-
-async function signedInFromLink(code: string, token: string | null): Promise<"opened" | "used" | "none"> {
-  if (!token || token.length !== LINK_TOKEN_LENGTH) return "none";
-  try {
-    const { data } = await exchangeCheckInLink(token);
-    if (!sameBooking(data.scope.reservation, code)) return "used";
-    await openSession(data);
-    return "opened";
-  } catch {
-    return "used";
-  }
-}
-
-export async function openCheckInLink(code: string, token: string | null): Promise<void> {
+export async function openCheckInLink(code: string): Promise<void> {
   if (!LINK_CODE.test(code)) redirect(SIGN_IN_PATH);
 
-  if (await getGuestSession()) {
+  if (sessionCovers(await getGuestSession(), code)) {
     await selectReservation(code);
-    redirect(checkInPathFor(code));
+    redirect(checkInPath(code));
   }
 
-  const link = await signedInFromLink(code, token);
-  if (link === "opened") {
-    await selectReservation(code);
-    redirect(checkInPathFor(code));
+  let destination: string;
+  try {
+    destination = await openBooking(code);
+  } catch {
+    destination = signInForLink(code);
   }
-
-  redirect(signInForLink(code, link === "used" ? "link-used" : undefined));
+  redirect(destination);
 }
