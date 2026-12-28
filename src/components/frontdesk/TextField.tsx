@@ -21,9 +21,9 @@ export function TextField({ label, error, hint, id, className, ...input }: TextF
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className={cn(
-          "h-12 w-full rounded-2xl border border-line bg-white px-4 text-base text-ink placeholder:text-mist",
-          "transition-[border-color,box-shadow] outline-none focus:border-ink focus:shadow-[0_0_0_4px_rgb(23_23_37/0.06)]",
-          "aria-invalid:border-brand aria-invalid:focus:shadow-[0_0_0_4px_rgb(238_39_81/0.12)]",
+          "h-12 w-full rounded-2xl neu-well px-4 text-base text-ink placeholder:text-mist",
+          "transition-[box-shadow] outline-none focus:ring-2 focus:ring-brand/40",
+          "aria-invalid:ring-2 aria-invalid:ring-brand",
           className,
         )}
         {...input}
@@ -33,7 +33,7 @@ export function TextField({ label, error, hint, id, className, ...input }: TextF
           {error}
         </p>
       ) : hint ? (
-        <p id={`${fieldId}-hint`} className="text-[13px] text-stone">
+        <p id={`${fieldId}-hint`} className="text-[13px] text-console-label">
           {hint}
         </p>
       ) : null}

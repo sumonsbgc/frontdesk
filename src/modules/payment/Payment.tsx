@@ -2,7 +2,7 @@ import { Panel } from "@/components/frontdesk/Panel";
 import { GUEST_HOME_PATH, OVERVIEW_PATH } from "@/lib/auth/constants";
 import { BackLink } from "@/modules/cart/components/BackLink";
 import { EmptyCart } from "@/modules/cart/components/EmptyCart";
-import { getCart } from "@/modules/cart/services/cart.service";
+import { getCart, getExpiredCart } from "@/modules/cart/services/cart.service";
 import { getAddOns } from "@/modules/catalog/services/catalog.service";
 import { NoBookings } from "@/modules/reservations/Reservations";
 import { getReservationAfterCheckIn, getSelectedBooking } from "@/modules/reservations/services/reservations.service";
@@ -24,7 +24,7 @@ export async function Payment({ fromCheckIn }: { fromCheckIn: boolean }) {
   }
 
   const code = selected.confirmation_code;
-  const [reservation, cart, addOns] = await Promise.all([getReservationAfterCheckIn(code), getCart(code), getAddOns()]);
+  const [reservation, cart, expired, addOns] = await Promise.all([getReservationAfterCheckIn(code), getCart(code), getExpiredCart(code), getAddOns()]);
   const timeZone = reservation.listing?.timezone ?? null;
   const owed = payLaterDue(reservation);
   const plan = reservation.pay_later?.plan ?? null;
@@ -37,8 +37,8 @@ export async function Payment({ fromCheckIn }: { fromCheckIn: boolean }) {
           href={cart ? OVERVIEW_PATH : GUEST_HOME_PATH}
           label={cart ? "Back to your order" : "Back to front desk"}
         />
-        <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Payment</h1>
-        <p className="mt-1 text-[14px] text-stone">
+        <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">Payment</h1>
+        <p className="mt-1 text-[14px] text-console-label">
           {selected.listing?.name ?? "Your stay"} · {code}
         </p>
       </header>
@@ -50,13 +50,13 @@ export async function Payment({ fromCheckIn }: { fromCheckIn: boolean }) {
       ) : null}
 
       {cart ? (
-        <CartPayment code={code} cart={cart} addOns={addOns} nights={reservation.nights} timeZone={timeZone} />
+        <CartPayment code={code} cart={cart} addOns={addOns} nights={reservation.nights + (cart.accommodation?.nights_added ?? 0)} timeZone={timeZone} />
       ) : owed > 0 && plan ? (
         <ExtraNightDue amount={owed} currency={currency} plan={plan} timeZone={timeZone}>
           <CardPayment key={`balance-${plan.id}`} code={code} amount={owed} currency={currency} mode="balance" />
         </ExtraNightDue>
       ) : (
-        <EmptyCart />
+        <EmptyCart code={code} expired={expired} />
       )}
     </Panel>
   );
@@ -65,8 +65,8 @@ export async function Payment({ fromCheckIn }: { fromCheckIn: boolean }) {
 export function PaymentSkeleton() {
   return (
     <Panel className="flex flex-col gap-6">
-      <div className="h-16 w-48 animate-pulse rounded-xl bg-paper" aria-hidden />
-      <div className="h-[260px] animate-pulse rounded-3xl bg-paper" aria-hidden />
+      <div className="h-16 w-48 animate-pulse rounded-xl neu-well" aria-hidden />
+      <div className="h-[260px] animate-pulse rounded-3xl neu-well" aria-hidden />
     </Panel>
   );
 }

@@ -2,16 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { ErrorCode, type ActionResult } from "@/lib/api/errors/AppError";
+import type { CartLine } from "@/modules/cart/types";
+import { AppError, ErrorCode, type ActionResult } from "@/lib/api/errors/AppError";
 import { toFailure, toInvalidInput } from "@/lib/api/errors/actionResult";
 import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { cartContents, getCart, saveCart } from "@/modules/cart/services/cart.service";
 import { getAddOns } from "@/modules/catalog/services/catalog.service";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
-import { checkInExtras, extraLines } from "../extras";
+import { checkInExtras, extraItems, protectionItem } from "../extras";
 import {
   discardCheckInDocument,
   downloadCheckInAgreement,
+  getCheckIn,
   getCheckInDocument,
   saveCheckInDraft,
   submitCheckIn,
@@ -22,6 +24,14 @@ import {
 import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInStep, DocumentType } from "../types";
 
 const MAX_LINES = 10;
+const MAYBE_SUBMITTED = new Set<ErrorCode>([
+  ErrorCode.CONFLICT,
+  ErrorCode.NETWORK_ERROR,
+  ErrorCode.REQUEST_TIMEOUT,
+  ErrorCode.SERVICE_UNAVAILABLE,
+  ErrorCode.INVALID_RESPONSE,
+  ErrorCode.SERVER_ERROR,
+]);
 
 const codeSchema = z.string().regex(/^[A-Za-z0-9-]{1,32}$/, "That booking could not be found.");
 const documentIdSchema = z.string().regex(/^[a-f0-9]{24}$/, "That ID could not be found.");
@@ -50,33 +60,86 @@ export async function saveCheckInDraftAction(code: string, answers: CheckInAnswe
   }
 }
 
-export async function submitCheckInAction(code: string, answers: CheckInAnswers, signature: string | null): Promise<ActionResult<{ next: string; extras: number }>> {
+type NextPage = { next: string; extras: number };
+
+function checkInPath(code: string): string {
+  return `${GUEST_HOME_PATH}/${encodeURIComponent(code)}/check-in`;
+}
+
+async function submitOnce(code: string, answers: CheckInAnswers, signature: string | null): Promise<ApiCheckIn> {
+  try {
+    return await submitCheckIn(code, answers, signature);
+  } catch (error) {
+    if (!(error instanceof AppError) || !MAYBE_SUBMITTED.has(error.code)) throw error;
+    const current = await getCheckIn(code).catch(() => null);
+    if (current?.status !== "submitted") throw error;
+    return current;
+  }
+}
+
+async function addExtrasToCart(code: string, checkIn: ApiCheckIn): Promise<number> {
+  const [addOns, reservation, cart] = await Promise.all([getAddOns(), getReservation(code), getCart(code)]);
+  const items = checkIn.form === "full" ? extraItems(checkIn.answers, checkInExtras(addOns, reservation, cart?.accommodation?.nights_added ?? 0), checkIn) : [];
+  if (items.length === 0) return 0;
+
+  const current = cartContents(cart);
+  if (current.payLater) {
+    throw new AppError(ErrorCode.CONFLICT, "Your order has a Pay Later plan. Pay for it or remove it first, then come back to pay for these items.");
+  }
+
+  const fill = async (lines: CartLine[]) => {
+    const added = new Set(lines.map((line) => line.itemId));
+    const merged = [...current.lines.filter((line) => !added.has(line.itemId)), ...lines];
+    if (merged.length > MAX_LINES) {
+      throw new AppError(ErrorCode.VALIDATION_FAILED, `Your order can hold ${MAX_LINES} items. Remove some from your order, then try again.`);
+    }
+    await saveCart(code, { ...current, lines: merged });
+    return lines.length;
+  };
+
+  const protection = protectionItem(checkIn.answers, checkIn);
+  try {
+    return await fill(items.map((item) => item.line));
+  } catch (error) {
+    const canPayProtectionAlone = protection !== null && items.length > 1 && error instanceof AppError && error.code === ErrorCode.VALIDATION_FAILED;
+    if (!canPayProtectionAlone) throw error;
+    return fill([protection.line]);
+  }
+}
+
+export async function payCheckInExtrasAction(code: string): Promise<ActionResult<NextPage>> {
+  const parsed = codeSchema.safeParse(code);
+  if (!parsed.success) return toInvalidInput(parsed.error);
+
+  try {
+    const checkIn = await getCheckIn(parsed.data);
+    const extras = checkIn.status === "submitted" ? await addExtrasToCart(parsed.data, checkIn) : 0;
+    return { ok: true, data: { next: extras > 0 ? `${PAYMENT_PATH}?from=check-in` : checkInPath(parsed.data), extras } };
+  } catch (error) {
+    return toFailure(error);
+  } finally {
+    refresh(parsed.data);
+  }
+}
+
+export async function submitCheckInAction(code: string, answers: CheckInAnswers, signature: string | null): Promise<ActionResult<NextPage>> {
   const parsed = z.object({ code: codeSchema, answers: answersSchema, signature: signatureSchema.nullable() }).safeParse({ code, answers, signature });
   if (!parsed.success) return toInvalidInput(parsed.error);
 
   let checkIn: ApiCheckIn;
   try {
-    checkIn = await submitCheckIn(parsed.data.code, answers, signature);
+    checkIn = await submitOnce(parsed.data.code, answers, signature);
   } catch (error) {
     return toFailure(error);
   } finally {
     refresh(parsed.data.code);
   }
 
-  const done = `${GUEST_HOME_PATH}/${encodeURIComponent(parsed.data.code)}/check-in?checkin=done`;
+  const done = `${checkInPath(parsed.data.code)}?checkin=done`;
 
   try {
-    const [addOns, reservation, cart] = await Promise.all([getAddOns(), getReservation(parsed.data.code), getCart(parsed.data.code)]);
-    const lines = extraLines(checkIn.answers, checkInExtras(addOns, reservation.nights), checkIn);
-    if (lines.length === 0) return { ok: true, data: { next: done, extras: 0 } };
-
-    const current = cartContents(cart);
-    if (current.payLater) return { ok: true, data: { next: done, extras: 0 } };
-
-    const added = new Set(lines.map((line) => line.itemId));
-    const merged = [...current.lines.filter((line) => !added.has(line.itemId)), ...lines].slice(0, MAX_LINES);
-    await saveCart(parsed.data.code, { ...current, lines: merged });
-    return { ok: true, data: { next: `${PAYMENT_PATH}?from=check-in`, extras: lines.length } };
+    const extras = await addExtrasToCart(parsed.data.code, checkIn);
+    return { ok: true, data: { next: extras > 0 ? `${PAYMENT_PATH}?from=check-in` : done, extras } };
   } catch {
     return { ok: true, data: { next: `${done}&extras=failed`, extras: 0 } };
   } finally {
@@ -155,7 +218,6 @@ export async function downloadCheckInAgreementAction(code: string): Promise<Acti
 
   try {
     const bytes = await downloadCheckInAgreement(parsed.data);
-    if (!bytes) return { ok: false, code: ErrorCode.NOT_FOUND, message: "The signed agreement is not available right now." };
     return { ok: true, data: { filename: `rental-agreement-${parsed.data}.pdf`, base64: Buffer.from(bytes).toString("base64") } };
   } catch (error) {
     return toFailure(error);

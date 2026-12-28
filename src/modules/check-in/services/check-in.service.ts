@@ -1,17 +1,12 @@
 import "server-only";
 
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { AppError, ErrorCode } from "@/lib/api/errors/AppError";
-import { apiV1 } from "@/lib/api/Api";
-import { callApi } from "@/lib/api/callApi";
-import { downloadAsGuest } from "@/lib/api/download";
-import { envelope } from "@/lib/api/envelope";
-import type { PmsEnvelope } from "@/lib/api/type";
-import { EXPIRED_SIGN_OUT_PATH } from "@/lib/auth/constants";
+import { callApi } from "@/lib/http/callApi";
+import { guestApi } from "@/lib/http/guestApi";
+import type { PmsEnvelope } from "@/lib/http/types";
 import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInStep, DocumentType } from "../types";
-
-const UNAUTHORIZED = 401;
 
 function path(code: string, rest = ""): string {
   return `frontdesk/check-in/${encodeURIComponent(code)}${rest}`;
@@ -19,7 +14,7 @@ function path(code: string, rest = ""): string {
 
 export async function getCheckIn(code: string): Promise<ApiCheckIn> {
   try {
-    const { data } = await envelope(callApi("getCheckIn", () => apiV1.get<PmsEnvelope<ApiCheckIn>>(path(code))));
+    const { data } = await callApi("getCheckIn", guestApi.get<PmsEnvelope<ApiCheckIn>>(path(code)));
     return data;
   } catch (error) {
     if (error instanceof AppError && error.code === ErrorCode.NOT_FOUND) notFound();
@@ -33,14 +28,13 @@ export async function saveCheckInDraft(
   signature: string | null | undefined,
   step: CheckInStep,
 ): Promise<void> {
-  await envelope(
-    callApi("saveCheckInDraft", () =>
-      apiV1.put<PmsEnvelope<null>>(path(code, "/draft"), {
-        answers,
-        step,
-        ...(signature === undefined ? {} : { signature: signature ?? "" }),
-      }),
-    ),
+  await callApi(
+    "saveCheckInDraft",
+    guestApi.put<PmsEnvelope<null>>(path(code, "/draft"), {
+      answers,
+      step,
+      ...(signature === undefined ? {} : { signature: signature ?? "" }),
+    }),
   );
 }
 
@@ -60,26 +54,22 @@ export async function submitCheckIn(
   signature: string | null,
 ): Promise<ApiCheckIn> {
   const signer = await signerHeaders();
-  const { data } = await envelope(
-    callApi("submitCheckIn", () =>
-      apiV1.post<PmsEnvelope<ApiCheckIn>>(path(code), { answers, signature }, { headers: signer }),
-    ),
+  const { data } = await callApi(
+    "submitCheckIn",
+    guestApi.post<PmsEnvelope<ApiCheckIn>>(path(code), { answers, signature }, { headers: signer }),
   );
   return data;
 }
 
 export async function updateCheckIn(code: string, answers: CheckInAnswers): Promise<ApiCheckIn> {
-  const { data } = await envelope(
-    callApi("updateCheckIn", () => apiV1.patch<PmsEnvelope<ApiCheckIn>>(path(code), { answers })),
-  );
+  const { data } = await callApi("updateCheckIn", guestApi.patch<PmsEnvelope<ApiCheckIn>>(path(code), { answers }));
   return data;
 }
 
 export async function getCheckInDocument(code: string): Promise<CheckInDocument | null> {
-  const { data } = await envelope(
-    callApi("getCheckInDocument", () =>
-      apiV1.get<PmsEnvelope<{ document: CheckInDocument | null }>>(path(code, "/document")),
-    ),
+  const { data } = await callApi(
+    "getCheckInDocument",
+    guestApi.get<PmsEnvelope<{ document: CheckInDocument | null }>>(path(code, "/document")),
   );
   return data.document;
 }
@@ -89,19 +79,19 @@ export async function applyCheckInDocumentType(
   documentId: string,
   type: DocumentType,
 ): Promise<CheckInDocument | null> {
-  const { data } = await envelope(
-    callApi("applyCheckInDocumentType", () =>
-      apiV1.patch<PmsEnvelope<{ document: CheckInDocument | null }>>(path(code, `/document/${documentId}`), {
-        document_type: type,
-      }),
-    ),
+  const { data } = await callApi(
+    "applyCheckInDocumentType",
+    guestApi.patch<PmsEnvelope<{ document: CheckInDocument | null }>>(path(code, `/document/${documentId}`), {
+      document_type: type,
+    }),
   );
   return data.document;
 }
 
 export async function discardCheckInDocument(code: string, documentId: string): Promise<void> {
-  await envelope(
-    callApi("discardCheckInDocument", () => apiV1.delete<PmsEnvelope<null>>(path(code, `/document/${documentId}`))),
+  await callApi(
+    "discardCheckInDocument",
+    guestApi.delete<PmsEnvelope<null>>(path(code, `/document/${documentId}`)),
   );
 }
 
@@ -110,17 +100,13 @@ export async function uploadCheckInDocument(code: string, file: File, type: Docu
   body.append("file", file, file.name);
   body.append("document_type", type);
 
-  const { data } = await envelope(
-    callApi("uploadCheckInDocument", () =>
-      apiV1.post<PmsEnvelope<{ document: CheckInDocument }>>(path(code, "/document"), body, { timeout: 60_000 }),
-    ),
+  const { data } = await callApi(
+    "uploadCheckInDocument",
+    guestApi.post<PmsEnvelope<{ document: CheckInDocument }>>(path(code, "/document"), body, { timeout: 60_000 }),
   );
   return data.document;
 }
 
-export async function downloadCheckInAgreement(code: string): Promise<ArrayBuffer | null> {
-  const result = await downloadAsGuest(path(code, "/agreement"));
-  if (result.ok) return result.bytes;
-  if (result.status === UNAUTHORIZED) redirect(EXPIRED_SIGN_OUT_PATH);
-  return null;
+export function downloadCheckInAgreement(code: string): Promise<ArrayBuffer> {
+  return callApi("downloadCheckInAgreement", guestApi.download(path(code, "/agreement")));
 }

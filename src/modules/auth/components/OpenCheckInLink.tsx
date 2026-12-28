@@ -14,10 +14,10 @@ export function OpenCheckInLink({ code }: { code: string }) {
   }, [code]);
 
   return (
-    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-paper px-6 text-center">
+    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-console px-6 text-center">
       <LoaderCircle className="size-7 animate-spin text-brand" aria-hidden />
-      <p className="text-[15px] font-semibold text-ink">Opening your online check-in…</p>
-      <p className="text-[13px] text-stone">Confirmation code {code}</p>
+      <p className="text-[15px] font-semibold text-ink">Opening your check-in form…</p>
+      <p className="text-[13px] text-console-label">Confirmation code {code}</p>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { FormNotice } from "@/components/frontdesk/FormNotice";
 import { TextField } from "@/components/frontdesk/TextField";
+import { runAction } from "@/lib/api/errors/runAction";
 import { requestEmailCode } from "../actions/auth.actions";
 import { emailSchema } from "../schemas/signIn.schemas";
 
@@ -19,7 +20,7 @@ export function EmailForm({ next }: { next: string | null }) {
     onSubmit: ({ value }) => {
       setFailure(null);
       startTransition(async () => {
-        const result = await requestEmailCode(value, next);
+        const result = await runAction(() => requestEmailCode(value, next));
         if (!result.ok) setFailure(result.message);
       });
     },

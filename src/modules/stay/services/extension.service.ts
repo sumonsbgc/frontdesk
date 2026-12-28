@@ -1,10 +1,8 @@
 import "server-only";
 
-import { apiV1 } from "@/lib/api/Api";
-import { callPmsApi } from "@/lib/api/callPmsApi";
-import { envelope } from "@/lib/api/envelope";
-import { clientTokenHeaders } from "@/lib/auth/client-token";
-import type { PmsEnvelope } from "@/lib/api/type";
+import { callPmsApi } from "@/lib/http/callPmsApi";
+import { pmsApi } from "@/lib/http/pmsApi";
+import type { PmsEnvelope } from "@/lib/http/types";
 import type { ApiReservation } from "@/modules/reservations/types";
 import type { ExtensionWindow } from "../types";
 
@@ -17,12 +15,9 @@ function todayIn(timeZone: string | undefined): string {
 }
 
 export async function fetchBookedNights(listingId: string): Promise<string[]> {
-  const { data } = await envelope(
-    callPmsApi("getUnavailableDates", async () =>
-      apiV1.get<PmsEnvelope<string[]>>(`listings/${encodeURIComponent(listingId)}/unavailable-dates`, {
-        headers: await clientTokenHeaders(),
-      }),
-    ),
+  const { data } = await callPmsApi(
+    "getUnavailableDates",
+    pmsApi.get<PmsEnvelope<string[]>>(`listings/${encodeURIComponent(listingId)}/unavailable-dates`),
   );
   return (data ?? []).filter((day) => ISO_DAY.test(day));
 }
@@ -40,6 +35,10 @@ export async function getExtensionWindow(reservation: ApiReservation): Promise<E
 
   if (!listing || from < todayIn(timeZone)) {
     return { ...base, bookedNights: [], reason: "over" };
+  }
+
+  if (reservation.pay_later?.offer.reason === "managed_by_source") {
+    return { ...base, bookedNights: [], reason: "channel" };
   }
 
   const bookedNights = await fetchBookedNights(listing.id);

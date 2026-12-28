@@ -5,11 +5,15 @@ import { Camera, Send, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { FormNotice } from "@/components/frontdesk/FormNotice";
 import { TextField } from "@/components/frontdesk/TextField";
+import { runAction } from "@/lib/api/errors/runAction";
 import { cn } from "@/lib/utils";
 import { sendMaintenanceAction } from "../actions/maintenance.actions";
 import type { MaintenanceType } from "../types";
 
 const MAX_PHOTOS = 4;
+const MAX_PHOTOS_BYTES = 10_485_760;
+
+const totalBytes = (photos: File[]) => photos.reduce((total, photo) => total + photo.size, 0);
 
 export function MaintenanceForm({ code, types }: { code: string; types: MaintenanceType[] }) {
   const form = useRef<HTMLFormElement>(null);
@@ -27,13 +31,17 @@ export function MaintenanceForm({ code, types }: { code: string; types: Maintena
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (totalBytes(photos) > MAX_PHOTOS_BYTES) {
+      setNotice({ tone: "error", text: "Your photos can be up to 10 MB in total. Remove one or choose smaller photos." });
+      return;
+    }
     const data = new FormData(event.currentTarget);
     data.delete("photos");
     picked.forEach((type) => data.append("types", type));
     photos.forEach((photo) => data.append("photos", photo, photo.name));
 
     startTransition(async () => {
-      const result = await sendMaintenanceAction(code, data);
+      const result = await runAction(() => sendMaintenanceAction(code, data));
       if (!result.ok) {
         setNotice({ tone: "error", text: result.message });
         return;
@@ -46,10 +54,10 @@ export function MaintenanceForm({ code, types }: { code: string; types: Maintena
   };
 
   return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-5 rounded-3xl border border-line bg-white p-5 sm:p-6" noValidate>
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-5 rounded-[28px] neu-card p-5 sm:p-6" noValidate>
       <div>
         <h2 className="text-[17px] font-bold text-ink">Report a problem</h2>
-        <p className="text-[14px] text-stone">Tell us what needs fixing in your unit. Our maintenance team gets it straight away.</p>
+        <p className="text-[14px] text-console-label">Tell us what needs fixing in your unit. Our maintenance team gets it straight away.</p>
       </div>
 
       <fieldset className="flex flex-col gap-2">
@@ -64,8 +72,8 @@ export function MaintenanceForm({ code, types }: { code: string; types: Maintena
                 aria-pressed={on}
                 onClick={() => toggle(type.value)}
                 className={cn(
-                  "cursor-pointer rounded-full border px-4 py-2 text-[14px] font-semibold transition-colors",
-                  on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink",
+                  "cursor-pointer rounded-full px-4 py-2 text-[14px] font-semibold transition-[box-shadow]",
+                  on ? "bg-console text-ink shadow-key-pressed ring-2 ring-brand/70" : "key-surface text-ink shadow-key-sm hover:shadow-key",
                 )}
               >
                 {type.label}
@@ -88,7 +96,7 @@ export function MaintenanceForm({ code, types }: { code: string; types: Maintena
           maxLength={2000}
           required
           placeholder="When it started, where in the unit, anything you already tried."
-          className="w-full rounded-2xl border border-line bg-white px-4 py-3 text-base text-ink outline-none placeholder:text-mist focus:border-ink focus:shadow-[0_0_0_4px_rgb(23_23_37/0.06)]"
+          className="w-full rounded-2xl neu-well px-4 py-3 text-base text-ink outline-none placeholder:text-mist focus:ring-2 focus:ring-brand/40"
         />
       </div>
 
@@ -98,12 +106,12 @@ export function MaintenanceForm({ code, types }: { code: string; types: Maintena
         <p className="text-[13px] font-semibold text-ink">Photos (optional, up to {MAX_PHOTOS})</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((photo, at) => (
-            <span key={`${photo.name}-${at}`} className="inline-flex max-w-full items-center gap-2 rounded-full bg-paper py-1.5 pr-1.5 pl-3 text-[13px] text-ink">
+            <span key={`${photo.name}-${at}`} className="inline-flex max-w-full items-center gap-2 rounded-full neu-well py-1.5 pr-1.5 pl-3 text-[13px] text-ink">
               <span className="truncate">{photo.name}</span>
               <button
                 type="button"
                 onClick={() => setPhotos((current) => current.filter((_, index) => index !== at))}
-                className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-white"
+                className="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-white/60"
                 aria-label={`Remove ${photo.name}`}
               >
                 <X className="size-3.5" aria-hidden />
@@ -111,7 +119,7 @@ export function MaintenanceForm({ code, types }: { code: string; types: Maintena
             </span>
           ))}
           {photos.length < MAX_PHOTOS ? (
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-dashed border-line px-4 py-2 text-[14px] font-semibold text-ink hover:border-ink">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full key-surface px-4 py-2 text-[14px] font-semibold text-ink shadow-key-sm hover:shadow-key">
               <Camera className="size-4" aria-hidden />
               Add photo
               <input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple className="sr-only" onChange={(event) => addPhotos(event.target.files)} />

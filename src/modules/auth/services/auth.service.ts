@@ -1,45 +1,32 @@
 import "server-only";
 
-import { apiV1 } from "@/lib/api/Api";
-import { callApi } from "@/lib/api/callApi";
-import { callPmsApi } from "@/lib/api/callPmsApi";
-import { envelope } from "@/lib/api/envelope";
-import { clientTokenHeaders } from "@/lib/auth/client-token";
-import type { PmsEnvelope } from "@/lib/api/type";
+import { callApi } from "@/lib/http/callApi";
+import { callPmsApi } from "@/lib/http/callPmsApi";
+import { guestApi } from "@/lib/http/guestApi";
+import { pmsApi } from "@/lib/http/pmsApi";
+import type { PmsEnvelope } from "@/lib/http/types";
 import type { ApiBookingSignedIn, ApiSignedIn } from "../types";
 
 export function sendEmailCode(email: string) {
-  return envelope(
-    callPmsApi("sendEmailCode", async () =>
-      apiV1.post<PmsEnvelope<null>>("frontdesk/auth/email-code", { email }, { headers: await clientTokenHeaders() }),
-    ),
-  );
+  return callPmsApi("sendEmailCode", pmsApi.post<PmsEnvelope<null>>("frontdesk/auth/email-code", { email }));
 }
 
 export function verifyEmailCode(email: string, code: string) {
-  return envelope(
-    callPmsApi("verifyEmailCode", async () =>
-      apiV1.post<PmsEnvelope<ApiSignedIn>>(
-        "frontdesk/auth/email-code/verify",
-        { email, code },
-        { headers: await clientTokenHeaders() },
-      ),
-    ),
+  return callPmsApi(
+    "verifyEmailCode",
+    pmsApi.post<PmsEnvelope<ApiSignedIn>>("frontdesk/auth/email-code/verify", { email, code }),
   );
 }
 
 export function signInWithConfirmationCode(confirmationCode: string) {
-  return envelope(
-    callPmsApi("signInWithConfirmationCode", async () =>
-      apiV1.post<PmsEnvelope<ApiBookingSignedIn>>(
-        "frontdesk/auth/confirmation-code",
-        { confirmation_code: confirmationCode },
-        { headers: await clientTokenHeaders() },
-      ),
-    ),
+  return callPmsApi(
+    "signInWithConfirmationCode",
+    pmsApi.post<PmsEnvelope<ApiBookingSignedIn>>("frontdesk/auth/confirmation-code", {
+      confirmation_code: confirmationCode,
+    }),
   );
 }
 
 export function revokeGuestToken() {
-  return envelope(callApi("revokeGuestToken", () => apiV1.post<PmsEnvelope<null>>("frontdesk/auth/logout")));
+  return callApi("revokeGuestToken", guestApi.post<PmsEnvelope<null>>("frontdesk/auth/logout"));
 }

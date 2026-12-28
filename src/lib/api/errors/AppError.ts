@@ -1,3 +1,5 @@
+import { isTechnicalMessage } from "./isTechnicalMessage";
+
 export const ErrorCode = {
   INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
   DEVICE_NOT_AUTHORIZED: "DEVICE_NOT_AUTHORIZED",
@@ -34,6 +36,7 @@ export class AppError extends Error {
   public readonly userMessage: string;
   public readonly status?: number;
   public readonly cause?: unknown;
+  public readonly digest: ErrorCode;
 
   constructor(
     public readonly code: ErrorCode,
@@ -42,20 +45,16 @@ export class AppError extends Error {
   ) {
     super(`[${code}] ${message}`);
     this.name = "AppError";
+    this.digest = code;
     this.userMessage = message;
     this.status = details.status;
     this.cause = details.cause;
   }
 
-  static parseCode(error: Error): ErrorCode | null {
-    const match = error.message.match(/^\[([A-Z_]+)\]/);
-    const code = match?.[1];
-    return code && code in ErrorCode ? (code as ErrorCode) : null;
-  }
-
   static fromHttpStatus(status: number, apiMessage?: string, cause?: unknown): AppError {
     const [code, fallback] = describeStatus(status);
-    const message = prefersOwnMessage(status) ? fallback : (apiMessage ?? fallback);
+    const useApiMessage = apiMessage && !prefersOwnMessage(status) && !isTechnicalMessage(apiMessage);
+    const message = useApiMessage ? apiMessage : fallback;
     return new AppError(code, message, { status, cause });
   }
 }
@@ -79,14 +78,21 @@ function describeStatus(status: number): [ErrorCode, string] {
     case 403:
       return [ErrorCode.FORBIDDEN, "You don't have permission to do that."];
     case 404:
-      return [ErrorCode.NOT_FOUND, "We couldn't find what you were looking for."];
+      return [ErrorCode.NOT_FOUND, "We couldn't find that. It may have been changed or removed. Refresh the page and try again."];
     case 406:
       return [ErrorCode.UNAUTHORIZED, "Your session has ended. Please sign in again."];
     case 408:
     case 504:
       return [ErrorCode.REQUEST_TIMEOUT, "The server took too long to respond. Please try again."];
     case 409:
-      return [ErrorCode.CONFLICT, "This can't be done right now."];
+      return [
+        ErrorCode.CONFLICT,
+        "Something changed or is still being processed. Refresh the page and check before you try again.",
+      ];
+    case 410:
+      return [ErrorCode.CONFLICT, "This has expired. Refresh the page and try again."];
+    case 413:
+      return [ErrorCode.VALIDATION_FAILED, "Your upload is too large. Choose a smaller file and try again."];
     case 419:
       return [ErrorCode.SESSION_EXPIRED, "Your session has expired. Please refresh the page and try again."];
     case 422:

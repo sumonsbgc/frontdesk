@@ -2,11 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 import { AppError } from "@/lib/api/errors/AppError";
-import { apiV1 } from "@/lib/api/Api";
-import { callPmsApi } from "@/lib/api/callPmsApi";
-import { envelope } from "@/lib/api/envelope";
-import { clientTokenHeaders } from "@/lib/auth/client-token";
-import type { PmsEnvelope } from "@/lib/api/type";
+import { callPmsApi } from "@/lib/http/callPmsApi";
+import { pmsApi } from "@/lib/http/pmsApi";
+import type { PmsEnvelope } from "@/lib/http/types";
 import { forgetCart, getCartId, rememberCart } from "@/lib/auth/guest-session";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
 import type { ApiChargeQuote, CartContents } from "../types";
@@ -18,41 +16,44 @@ function quotesPath(reservationId: string, quoteId?: string): string {
   return quoteId ? `${base}/${encodeURIComponent(quoteId)}` : base;
 }
 
-export const getCart = cache(async (code: string): Promise<ApiChargeQuote | null> => {
-  const quoteId = await getCartId(code);
-  if (!quoteId) return null;
+export type ExpiredCart = { quote: ApiChargeQuote | null };
 
+type CartState = { cart: ApiChargeQuote | null; expired: ExpiredCart | null };
+
+export async function fetchQuote(code: string, quoteId: string): Promise<ApiChargeQuote | null> {
   const reservation = await getReservation(code);
   try {
-    const { data } = await envelope(
-      callPmsApi("getCart", async () =>
-        apiV1.get<PmsEnvelope<ApiChargeQuote>>(quotesPath(reservation.id, quoteId), {
-          headers: await clientTokenHeaders(),
-        }),
-      ),
+    const { data } = await callPmsApi(
+      "getChargeQuote",
+      pmsApi.get<PmsEnvelope<ApiChargeQuote>>(quotesPath(reservation.id, quoteId)),
     );
-    return data.status === "open" ? data : null;
+    return data;
   } catch (error) {
     if (error instanceof AppError && error.status !== undefined && GONE.has(error.status)) return null;
     throw error;
   }
+}
+
+const getCartState = cache(async (code: string): Promise<CartState> => {
+  const quoteId = await getCartId(code);
+  if (!quoteId) return { cart: null, expired: null };
+
+  const quote = await fetchQuote(code, quoteId);
+  if (quote?.status === "open") return { cart: quote, expired: null };
+  if (quote?.status === "committed") return { cart: null, expired: null };
+  return { cart: null, expired: { quote } };
 });
 
+export async function getCart(code: string): Promise<ApiChargeQuote | null> {
+  return (await getCartState(code)).cart;
+}
+
+export async function getExpiredCart(code: string): Promise<ExpiredCart | null> {
+  return (await getCartState(code)).expired;
+}
+
 export async function getQuoteStatus(code: string, quoteId: string): Promise<ApiChargeQuote["status"] | "gone"> {
-  const reservation = await getReservation(code);
-  try {
-    const { data } = await envelope(
-      callPmsApi("getQuoteStatus", async () =>
-        apiV1.get<PmsEnvelope<ApiChargeQuote>>(quotesPath(reservation.id, quoteId), {
-          headers: await clientTokenHeaders(),
-        }),
-      ),
-    );
-    return data.status;
-  } catch (error) {
-    if (error instanceof AppError && error.status !== undefined && GONE.has(error.status)) return "gone";
-    throw error;
-  }
+  return (await fetchQuote(code, quoteId))?.status ?? "gone";
 }
 
 export function cartContents(cart: ApiChargeQuote | null): CartContents {
@@ -73,13 +74,7 @@ export function cartCount(cart: ApiChargeQuote | null): number {
 
 async function deleteQuote(reservationId: string, quoteId: string): Promise<void> {
   try {
-    await envelope(
-      callPmsApi("deleteCart", async () =>
-        apiV1.delete<PmsEnvelope<null>>(quotesPath(reservationId, quoteId), undefined, {
-          headers: await clientTokenHeaders(),
-        }),
-      ),
-    );
+    await callPmsApi("deleteCart", pmsApi.delete<PmsEnvelope<null>>(quotesPath(reservationId, quoteId)));
   } catch (error) {
     if (error instanceof AppError && (error.status === 404 || error.status === 409)) return;
     throw error;
@@ -109,14 +104,9 @@ export async function saveCart(
           ...(line.quantity ? { quantity: line.quantity } : {}),
         })),
       ];
-  const { data } = await envelope(
-    callPmsApi("saveCart", async () =>
-      apiV1.post<PmsEnvelope<ApiChargeQuote>>(
-        quotesPath(reservation.id),
-        { items },
-        { headers: await clientTokenHeaders() },
-      ),
-    ),
+  const { data } = await callPmsApi(
+    "saveCart",
+    pmsApi.post<PmsEnvelope<ApiChargeQuote>>(quotesPath(reservation.id), { items }),
   );
   await rememberCart(code, data.id);
   if (previousId && previousId !== data.id) await deleteQuote(reservation.id, previousId);

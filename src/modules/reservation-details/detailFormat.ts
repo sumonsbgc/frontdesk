@@ -62,8 +62,8 @@ export function reservationTone(status: string): Tone {
 }
 
 export const TONE_CLASSES: Record<Tone, string> = {
-  done: "bg-done-soft text-done",
-  warn: "bg-warn-soft text-warn",
-  muted: "bg-paper text-stone",
-  brand: "bg-blush text-brand-deep",
+  done: "neu-well text-done",
+  warn: "neu-well text-warn",
+  muted: "neu-well text-stone",
+  brand: "neu-well text-brand-deep",
 };

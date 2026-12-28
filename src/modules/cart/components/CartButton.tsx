@@ -1,28 +1,53 @@
-import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
-import { OVERVIEW_PATH } from "@/lib/auth/constants";
-import { cartCount, getCart } from "../services/cart.service";
+import { formatMoney, pluralize } from "@/lib/utils";
+import { cartCount, getCart, getExpiredCart } from "../services/cart.service";
+import type { ApiChargeQuote } from "../types";
+import { CartMenu, type CartMenuLine } from "./CartMenu";
+
+function menuLines(cart: ApiChargeQuote): CartMenuLine[] {
+  const currency = cart.currency.toUpperCase();
+  const stay = cart.accommodation
+    ? [
+        {
+          key: "stay",
+          title: cart.pay_later ? "Extra night, pay later" : "Extend stay",
+          detail: pluralize(cart.accommodation.nights_added, "extra night", "extra nights"),
+          amount: cart.accommodation.amount,
+        },
+        ...(cart.stay_items ?? []).map((item, index) => ({
+          key: `stay-item-${index}`,
+          title: item.title,
+          detail: "For the extra nights",
+          amount: item.amount,
+        })),
+      ]
+    : [];
+
+  return [
+    ...stay,
+    ...cart.items.map((item, index) => ({
+      key: `${item.add_on_item_id ?? "item"}-${index}`,
+      title: item.title,
+      detail: item.quantity && item.quantity > 1 ? `${item.quantity} × ${formatMoney(item.unit_amount, currency)}` : null,
+      amount: item.amount,
+    })),
+  ];
+}
 
 export async function CartButton({ code }: { code: string }) {
-  const cart = await getCart(code);
-  const count = cartCount(cart);
+  const [cart, expired] = await Promise.all([getCart(code), getExpiredCart(code)]);
 
   return (
-    <Link
-      href={OVERVIEW_PATH}
-      aria-label={count === 0 ? "Cart, empty" : `Cart, ${count} item${count === 1 ? "" : "s"}`}
-      className="relative flex size-12 shrink-0 items-center justify-center rounded-2xl border border-line bg-white text-ink transition-colors hover:border-brand/40 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-    >
-      <ShoppingBag className="size-5" aria-hidden />
-      {count > 0 ? (
-        <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white tabular-nums">
-          {count}
-        </span>
-      ) : null}
-    </Link>
+    <CartMenu
+      count={cartCount(cart)}
+      lines={cart ? menuLines(cart) : []}
+      tax={cart?.totals.total_tax ?? 0}
+      dueNow={cart?.totals.due_now ?? 0}
+      currency={(cart?.currency ?? "usd").toUpperCase()}
+      expired={expired !== null}
+    />
   );
 }
 
 export function CartButtonSkeleton() {
-  return <div className="size-12 shrink-0 animate-pulse rounded-2xl bg-paper" aria-hidden />;
+  return <div className="size-14 shrink-0 animate-pulse rounded-full key-surface shadow-key" aria-hidden />;
 }

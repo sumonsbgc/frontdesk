@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 
 export function StepCard({ title, description, children, className }: { title: string; description?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-3xl border border-line bg-white p-5 sm:p-7", className)}>
-      <h2 className="text-[19px] font-bold tracking-[-0.01em] text-ink sm:text-[22px]">{title}</h2>
-      {description ? <div className="mt-1 text-[14px] leading-relaxed text-stone">{description}</div> : null}
+    <section className={cn("rounded-[28px] neu-card p-5 sm:p-7", className)}>
+      <h2 className="font-display text-[19px] font-bold tracking-[-0.015em] text-ink sm:text-[22px]">{title}</h2>
+      {description ? <div className="mt-1 text-[14px] leading-relaxed text-console-label">{description}</div> : null}
       <div className="mt-5 flex flex-col gap-5">{children}</div>
     </section>
   );
@@ -41,7 +41,7 @@ export function YesNo({ label, value, onChange, hint, error, disabled, yesLabel 
     <fieldset className="flex flex-col gap-2" aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}>
       <legend className="text-[15px] font-semibold text-ink">{label}</legend>
       {hint ? (
-        <div id={`${id}-hint`} className="text-[13px] leading-snug text-stone">
+        <div id={`${id}-hint`} className="text-[13px] leading-snug text-console-label">
           {hint}
         </div>
       ) : null}
@@ -60,14 +60,14 @@ export function YesNo({ label, value, onChange, hint, error, disabled, yesLabel 
               disabled={disabled}
               onClick={() => onChange(option)}
               className={cn(
-                "flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border text-[14px] font-semibold transition-colors",
+                "flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-full text-[14px] font-semibold transition-[box-shadow]",
                 "outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 "disabled:cursor-default disabled:opacity-60",
-                selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink",
-                error && value == null ? "border-brand" : null,
+                selected ? "bg-console text-ink shadow-key-pressed ring-2 ring-brand/70" : "key-surface text-ink shadow-key-sm hover:shadow-key",
+                error && value == null ? "ring-2 ring-brand" : null,
               )}
             >
-              {selected ? <Check className="size-4" strokeWidth={3} aria-hidden /> : null}
+              {selected ? <Check className="size-4 text-brand" strokeWidth={3} aria-hidden /> : null}
               {text}
             </button>
           );
@@ -107,12 +107,12 @@ export function CheckRow({ checked, onChange, children, disabled, invalid, stron
       <span
         aria-hidden
         className={cn(
-          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border-2 transition-colors",
+          "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-lg transition-[box-shadow]",
           "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand",
-          checked ? "border-ink bg-ink text-white" : invalid ? "border-brand bg-white" : "border-mist bg-white",
+          checked ? "key-surface text-brand shadow-key-sm" : invalid ? "neu-well ring-2 ring-brand" : "neu-well",
         )}
       >
-        {checked ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
+        {checked ? <Check className="size-4" strokeWidth={3.5} /> : null}
       </span>
       <span>{children}</span>
     </label>
@@ -152,15 +152,15 @@ export function Input({ label, value, onChange, error, type = "text", autoComple
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
         className={cn(
-          "h-12 w-full rounded-2xl border border-line bg-white px-4 text-base text-ink placeholder:text-mist",
-          "transition-[border-color,box-shadow] outline-none focus:border-ink focus:shadow-[0_0_0_4px_rgb(23_23_37/0.06)]",
-          "aria-invalid:border-brand disabled:bg-paper disabled:text-stone",
+          "h-12 w-full rounded-2xl neu-well px-4 text-base text-ink placeholder:text-mist",
+          "transition-[box-shadow] outline-none focus:ring-2 focus:ring-brand/40",
+          "aria-invalid:ring-2 aria-invalid:ring-brand disabled:text-console-label disabled:opacity-70",
         )}
       />
       {error ? (
         <FieldError id={`${id}-error`} message={error} />
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-[13px] text-stone">
+        <p id={`${id}-hint`} className="text-[13px] text-console-label">
           {hint}
         </p>
       ) : null}

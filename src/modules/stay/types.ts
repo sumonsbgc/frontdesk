@@ -4,5 +4,5 @@ export interface ExtensionWindow {
   timeZone: string | null;
   currency: string;
   bookedNights: string[];
-  reason: "over" | "booked" | null;
+  reason: "over" | "booked" | "channel" | null;
 }

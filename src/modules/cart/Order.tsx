@@ -13,7 +13,7 @@ import { getReservationAfterCheckIn, getSelectedBooking } from "@/modules/reserv
 import { BackLink } from "./components/BackLink";
 import { EmptyCart } from "./components/EmptyCart";
 import { OrderSummary } from "./components/OrderSummary";
-import { getCart } from "./services/cart.service";
+import { getCart, getExpiredCart } from "./services/cart.service";
 
 export async function Order() {
   const { selected } = await getSelectedBooking();
@@ -28,7 +28,7 @@ export async function Order() {
   }
 
   const code = selected.confirmation_code;
-  const [reservation, cart, addOns] = await Promise.all([getReservationAfterCheckIn(code), getCart(code), getAddOns()]);
+  const [reservation, cart, expired, addOns] = await Promise.all([getReservationAfterCheckIn(code), getCart(code), getExpiredCart(code), getAddOns()]);
   const timeZone = reservation.listing?.timezone ?? null;
   const owed = payLaterDue(reservation);
   const plan = reservation.pay_later?.plan ?? null;
@@ -38,17 +38,17 @@ export async function Order() {
     <Panel className="flex flex-col gap-6 sm:gap-8">
       <header>
         <BackLink href={GUEST_HOME_PATH} label="Back to front desk" />
-        <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Order overview</h1>
-        <p className="mt-1 text-[14px] text-stone">
+        <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">Order overview</h1>
+        <p className="mt-1 text-[14px] text-console-label">
           {selected.listing?.name ?? "Your stay"} · {code}
         </p>
       </header>
 
       {cart ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-          <OrderSummary code={code} cart={cart} addOns={addOns} nights={reservation.nights} />
+          <OrderSummary code={code} cart={cart} addOns={addOns} nights={reservation.nights + (cart.accommodation?.nights_added ?? 0)} />
 
-          <aside className="flex flex-col gap-4 rounded-3xl border border-line p-5">
+          <aside className="flex flex-col gap-4 rounded-[28px] neu-well p-5">
             <Button asChild size="lg">
               <Link href={PAYMENT_PATH}>
                 Continue to payment
@@ -61,7 +61,7 @@ export async function Order() {
                 Add more
               </Link>
             </Button>
-            <p className="text-[12.5px] text-stone">
+            <p className="text-[12.5px] text-console-label">
               Prices are held until {heldUntil(cart.expires_at, timeZone)}. Nothing is added to your stay until you pay.
             </p>
           </aside>
@@ -76,7 +76,7 @@ export async function Order() {
           </Button>
         </ExtraNightDue>
       ) : (
-        <EmptyCart />
+        <EmptyCart code={code} expired={expired} />
       )}
     </Panel>
   );
@@ -85,8 +85,8 @@ export async function Order() {
 export function OrderSkeleton() {
   return (
     <Panel className="flex flex-col gap-6">
-      <div className="h-16 w-48 animate-pulse rounded-xl bg-paper" aria-hidden />
-      <div className="h-[260px] animate-pulse rounded-3xl bg-paper" aria-hidden />
+      <div className="h-16 w-48 animate-pulse rounded-xl neu-well" aria-hidden />
+      <div className="h-[260px] animate-pulse rounded-3xl neu-well" aria-hidden />
     </Panel>
   );
 }

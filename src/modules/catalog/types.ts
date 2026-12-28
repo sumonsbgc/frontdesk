@@ -21,6 +21,7 @@ export interface ApiAddOn {
   slug: string;
   icon: string | null;
   imageUrl: string | null;
+  tagline?: string | null;
   description: string | null;
   kind: string;
   disabledOn: string[];

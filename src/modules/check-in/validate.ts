@@ -66,7 +66,7 @@ export function detailsErrors(answers: CheckInAnswers, checkIn: ApiCheckIn): Ste
     if (pets.length === 0) errors.pets = "Add each pet you are bringing.";
     if (pets.length > checkIn.requirements.max_pets) errors.pets = `A maximum of ${checkIn.requirements.max_pets} pets is allowed.`;
     pets.forEach((pet, index) => {
-      if (!pet.type) errors[`pets.${index}.type`] = "Choose a pet type.";
+      if (!pet.type || !checkIn.pet_types.includes(pet.type)) errors[`pets.${index}.type`] = "Choose a pet type.";
     });
   }
 

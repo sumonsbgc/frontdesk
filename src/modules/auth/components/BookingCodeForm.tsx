@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { FormNotice } from "@/components/frontdesk/FormNotice";
 import { TextField } from "@/components/frontdesk/TextField";
+import { runAction } from "@/lib/api/errors/runAction";
 import { signInWithBooking } from "../actions/auth.actions";
 import { confirmationCodeSchema } from "../schemas/signIn.schemas";
 
@@ -19,7 +20,7 @@ export function BookingCodeForm({ next, presetCode }: { next: string | null; pre
     onSubmit: ({ value }) => {
       setFailure(null);
       startTransition(async () => {
-        const result = await signInWithBooking(value, next);
+        const result = await runAction(() => signInWithBooking(value, next));
         if (!result.ok) setFailure(result.message);
       });
     },

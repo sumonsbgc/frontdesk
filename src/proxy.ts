@@ -59,7 +59,8 @@ function route(request: NextRequest): NextResponse {
     return switchToBooking(request, otherBooking);
   }
 
-  if ((pathname === SIGN_IN_PATH || pathname === "/verify") && signedIn && !searchParams.has("confirmation_code")) {
+  const mustSeeSignIn = searchParams.has("confirmation_code") || searchParams.has("notice");
+  if ((pathname === SIGN_IN_PATH || pathname === "/verify") && signedIn && !mustSeeSignIn) {
     return NextResponse.redirect(new URL(GUEST_AREA, request.url));
   }
 

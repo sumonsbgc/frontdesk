@@ -27,6 +27,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   experimental: {
     serverActions: { bodySizeLimit: "11mb" },
+    proxyClientMaxBodySize: "11mb",
   },
   images: {
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",

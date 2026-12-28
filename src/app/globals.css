@@ -13,12 +13,21 @@
   --color-ink-soft: #2a2a3b;
   --color-stone: #6b6a75;
   --color-mist: #a7a6b0;
-  --color-paper: #f2f2f2;
-  --color-line: #e4e3e8;
+  --color-paper: #e8e8ee;
+  --color-line: #d6d6df;
   --color-done: #1f8a5b;
   --color-done-soft: #e7f4ee;
   --color-warn: #b45309;
   --color-warn-soft: #fdf3e6;
+
+  --text-color-brand: #c4123a;
+  --text-color-brand-deep: #b80f34;
+  --text-color-mist: #64636f;
+  --text-color-stone: #55545f;
+  --text-color-done: #166f47;
+  --text-color-warn: #9a4507;
+  --color-console: #e8e8ee;
+  --color-console-label: #55545f;
 
   --shadow-card: 0 1px 2px rgb(23 23 37 / 0.04), 0 8px 24px -12px rgb(23 23 37 / 0.12);
   --shadow-keycard: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 24px 48px -24px rgb(23 23 37 / 0.55),
@@ -29,6 +38,16 @@
     0 12px 24px -10px rgb(238 39 81 / 0.85);
   --shadow-capsule-line: inset 0 0 0 1px rgb(23 23 37 / 0.14), 0 1px 2px rgb(16 17 20 / 0.06);
   --shadow-capsule-line-hover: inset 0 0 0 1.5px var(--color-brand), 0 10px 20px -12px rgb(238 39 81 / 0.55);
+
+  --shadow-console: inset 3px 3px 8px rgb(163 165 184 / 0.45), inset -3px -3px 8px rgb(255 255 255 / 0.85);
+  --shadow-key: inset 0 0 0 1px rgb(255 255 255 / 0.6), -8px -8px 20px rgb(255 255 255 / 0.95), 10px 12px 26px rgb(146 149 176 / 0.42);
+  --shadow-key-lift: inset 0 0 0 1px rgb(255 255 255 / 0.85), -10px -10px 26px rgb(255 255 255 / 1), 14px 14px 30px rgb(156 158 180 / 0.45);
+  --shadow-key-pressed: inset 6px 6px 14px rgb(156 158 180 / 0.45), inset -6px -6px 14px rgb(255 255 255 / 0.9);
+  --shadow-card-neu: inset 0 0 0 1px rgb(255 255 255 / 0.6), -6px -6px 16px rgb(255 255 255 / 0.9), 8px 10px 22px rgb(146 149 176 / 0.3);
+  --shadow-key-sm: -3px -3px 7px rgb(255 255 255 / 0.95), 3px 3px 7px rgb(163 165 184 / 0.55);
+  --shadow-well: inset 3px 3px 7px rgb(163 165 184 / 0.5), inset -3px -3px 7px rgb(255 255 255 / 0.95);
+  --shadow-pilot-red: 0 0 0 3px rgb(238 39 81 / 0.14), 0 0 12px 1px rgb(238 39 81 / 0.75);
+  --shadow-pilot-green: 0 0 0 3px rgb(31 138 91 / 0.14), 0 0 12px 1px rgb(31 138 91 / 0.65);
 
   --animate-charge: charge 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -52,6 +71,20 @@
       transform: translateY(0);
     }
   }
+}
+
+@utility key-surface {
+  background: linear-gradient(145deg, #f4f4f8 0%, #e5e5ec 100%);
+}
+
+@utility neu-card {
+  background: linear-gradient(145deg, #f4f4f8 0%, #e6e6ed 100%);
+  box-shadow: var(--shadow-card-neu);
+}
+
+@utility neu-well {
+  background: var(--color-console);
+  box-shadow: var(--shadow-well);
 }
 
 @layer base {
@@ -80,7 +113,10 @@
   }
 
   html {
-    background: var(--color-paper);
+    background:
+      radial-gradient(70rem 36rem at 12% -8%, rgb(255 255 255 / 0.85), transparent 62%),
+      var(--color-console);
+    background-attachment: fixed;
     color: var(--color-ink);
     -webkit-tap-highlight-color: transparent;
   }

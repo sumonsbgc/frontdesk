@@ -55,17 +55,17 @@ function lookOf(progress: ApiCheckInProgress, reservation: ApiReservation): Look
   return {
     tone: "todo",
     title: "Check-in form not submitted",
-    body: "Complete online check-in before you arrive. It takes about five minutes: your details, the house rules, a photo ID and damage protection.",
+    body: "Complete your check-in form before you arrive. It takes about five minutes: your details, the house rules, a photo ID and damage protection.",
     action: "Start check-in",
     icon: ClipboardList,
   };
 }
 
 const TONES: Record<Look["tone"], { box: string; icon: string }> = {
-  todo: { box: "border-brand/25 bg-blush", icon: "bg-brand text-white" },
-  alert: { box: "border-brand/25 bg-blush", icon: "bg-brand text-white" },
-  done: { box: "border-line bg-white", icon: "bg-done text-white" },
-  closed: { box: "border-line bg-paper", icon: "bg-white text-stone" },
+  todo: { box: "neu-well", icon: "bg-brand text-white" },
+  alert: { box: "neu-well", icon: "bg-brand text-white" },
+  done: { box: "neu-card", icon: "bg-done text-white" },
+  closed: { box: "neu-well", icon: "key-surface text-console-label shadow-key-sm" },
 };
 
 export function CheckInCallout({ reservation }: { reservation: ApiReservation }) {
@@ -80,7 +80,7 @@ export function CheckInCallout({ reservation }: { reservation: ApiReservation })
   return (
     <section
       aria-labelledby="check-in-callout"
-      className={cn("flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6", tone.box)}
+      className={cn("flex flex-col gap-4 rounded-[28px] p-5 sm:flex-row sm:items-center sm:gap-5 sm:p-6", tone.box)}
     >
       <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", tone.icon)}>
         <Icon className="size-5" aria-hidden />
@@ -89,13 +89,13 @@ export function CheckInCallout({ reservation }: { reservation: ApiReservation })
         <h2 id="check-in-callout" className="text-[17px] font-bold text-ink">
           {look.title}
         </h2>
-        <p className="mt-0.5 text-[14px] leading-snug text-stone">{look.body}</p>
+        <p className="mt-0.5 text-[14px] leading-snug text-console-label">{look.body}</p>
         {progress.status === "in_progress" && progress.open ? (
           <div className="mt-3 flex gap-1" aria-hidden>
             {Array.from({ length: progress.steps }, (_, at) => (
               <span
                 key={at}
-                className={cn("h-1.5 flex-1 rounded-full", at < progress.step ? "bg-brand" : "bg-white")}
+                className={cn("h-1.5 flex-1 rounded-full", at < progress.step ? "bg-brand" : "neu-well")}
               />
             ))}
           </div>
