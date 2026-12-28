@@ -4,7 +4,8 @@ import { Fragment, useState } from "react";
 import { Dialog } from "radix-ui";
 import { CarFront, Plus, TriangleAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
-import { cn, formatMoney, pluralize } from "@/lib/utils";
+import { cn, formatClock, formatMoney, pluralize } from "@/lib/utils";
+import { SUPPORT_PHONE } from "@/modules/catalog/addons";
 import { CHECK_IN_FLOW, type CheckInFlowStep } from "@/modules/catalog/flows";
 import type { StepErrors } from "../validate";
 import type { ApiCheckIn, CheckInAnswers, CheckInExtras, GuestRow, PetRow, VehicleRow } from "../types";
@@ -204,13 +205,51 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
   );
 }
 
-function TimeChoice({ label, value, onChange, error, price, purchased, purchasedText }: { label: string; value: boolean | null | undefined; onChange: (value: boolean) => void; error?: string; price: number | null; purchased: boolean; purchasedText: string }) {
+type TimeChoiceProps = {
+  label: string;
+  value: boolean | null | undefined;
+  onChange: (value: boolean) => void;
+  error?: string;
+  price: number | null;
+  offer: string | null;
+  taken: string | null;
+  purchased: boolean;
+  purchasedText: string;
+};
+
+function SettledChoice({ label, tone, children }: { label: string; tone: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-[15px] font-semibold text-ink">{label}</span>
+      <span className={cn("text-[13.5px] font-medium", tone)}>{children}</span>
+    </div>
+  );
+}
+
+function timeHint(price: number | null, offer: string | null): string {
+  if (!price) return "Subject to availability. Our team will confirm.";
+  const cost = `${formatMoney(price)}, added to your order after check-in.`;
+  return offer ? `${offer}. ${cost}` : cost;
+}
+
+function TimeChoice({ label, value, onChange, error, price, offer, taken, purchased, purchasedText }: TimeChoiceProps) {
   if (purchased) {
     return (
-      <div className="flex flex-col gap-1">
-        <span className="text-[15px] font-semibold text-ink">{label}</span>
-        <span className="text-[13.5px] font-medium text-done">{purchasedText}</span>
-      </div>
+      <SettledChoice label={label} tone="text-done">
+        {purchasedText}
+      </SettledChoice>
+    );
+  }
+
+  if (taken) {
+    return (
+      <SettledChoice label={label} tone="text-console-label">
+        {taken}{" "}
+        <a href={`tel:${SUPPORT_PHONE}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+          Call us
+        </a>{" "}
+        and we will try to help.
+      </SettledChoice>
     );
   }
 
@@ -220,7 +259,7 @@ function TimeChoice({ label, value, onChange, error, price, purchased, purchased
       value={value}
       onChange={onChange}
       error={error}
-      hint={price ? `${formatMoney(price)}, added to your order after check-in. Subject to availability.` : "Subject to availability. Our team will confirm."}
+      hint={timeHint(price, offer)}
     />
   );
 }
@@ -228,6 +267,13 @@ function TimeChoice({ label, value, onChange, error, price, purchased, purchased
 function ExtraField({ step, ...props }: DetailsStepProps & { step: Exclude<CheckInFlowStep, "protection"> }) {
   const { checkIn, answers, update, errors, extras } = props;
 
+  if (step === "pets" && checkIn.requirements.pets_allowed === false) {
+    return (
+      <SettledChoice label="Pets" tone="text-console-label">
+        Pets are not allowed in this unit.
+      </SettledChoice>
+    );
+  }
   if (step === "pets") return <PetFields {...props} />;
 
   return step === "early_check_in" ? (
@@ -237,6 +283,8 @@ function ExtraField({ step, ...props }: DetailsStepProps & { step: Exclude<Check
       onChange={(early_check_in) => update({ early_check_in })}
       error={errors.early_check_in}
       price={extras.earlyCheckIn?.price ?? null}
+      offer={extras.times.early_check_in ? `Arrive from ${formatClock(extras.times.early_check_in)}` : null}
+      taken={extras.taken.early_check_in ? "Early check-in is not free that day." : null}
       purchased={checkIn.purchased.early_check_in}
       purchasedText="Early check-in is already on your booking."
     />
@@ -247,6 +295,8 @@ function ExtraField({ step, ...props }: DetailsStepProps & { step: Exclude<Check
       onChange={(late_check_out) => update({ late_check_out })}
       error={errors.late_check_out}
       price={extras.lateCheckOut?.price ?? null}
+      offer={extras.times.late_check_out ? `Stay until ${formatClock(extras.times.late_check_out)}` : null}
+      taken={extras.taken.late_check_out ? "Late check-out is not free that day." : null}
       purchased={checkIn.purchased.late_check_out}
       purchasedText="Late check-out is already on your booking."
     />
@@ -264,7 +314,7 @@ export function DetailsStep(props: DetailsStepProps) {
     );
   }
 
-  const shown = CHECK_IN_FLOW.filter((step) => step !== "protection").filter((step) => step === "pets" || checkIn.purchased[step] || !props.extras.past[step]);
+  const shown = CHECK_IN_FLOW.filter((step) => step !== "protection").filter((step) => step === "pets" || checkIn.purchased[step] || props.extras.taken[step] || !props.extras.past[step]);
 
   return (
     <div className="flex flex-col gap-5">

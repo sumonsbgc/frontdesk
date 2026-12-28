@@ -2,7 +2,7 @@ import { getCart } from "@/modules/cart/services/cart.service";
 import { getReservationAfterCheckIn } from "@/modules/reservations/services/reservations.service";
 import { getExtensionWindow } from "@/modules/stay/services/extension.service";
 import { extensionInCart } from "@/modules/stay/extensionInCart";
-import { bookedAddOnKeys, EXTEND_STAY_SLUG, isAddOnOnBooking, isPast, isPayLater, opensDetails, pastFeeTypes, targetFor } from "./addons";
+import { bookedAddOnKeys, EXTEND_STAY_SLUG, isAddOnOnBooking, isPast, isPayLater, opensDetails, pastFeeTypes, petsAllowed, PETS_SLUG, SUPPORT_PHONE, takenFeeTypes, targetFor, type TileTarget } from "./addons";
 import { mainFlowAddOns } from "./flows";
 import { AddOnDetails } from "./components/AddOnDetails";
 import { CatalogTile } from "./components/CatalogTile";
@@ -45,8 +45,12 @@ export async function Catalog({ code, nights, contactPhone, selectedSlug }: Cata
   const booked = bookedAddOnKeys(reservation.invoice_items);
   const past = pastFeeTypes(reservation);
   const holdsAny = (addOn: ApiAddOn) => addOn.items.some((item) => inCart.has(item.id));
-  const available = addOns.filter((addOn) => !isPast(addOn, past) || holdsAny(addOn) || isAddOnOnBooking(addOn, booked));
-  const selected = available.find((addOn) => addOn.slug === selectedSlug && opensDetails(addOn)) ?? null;
+  const taken = takenFeeTypes(reservation);
+  const offered = (addOn: ApiAddOn) => !isPast(addOn, past) && (addOn.slug !== PETS_SLUG || petsAllowed(reservation));
+  const available = addOns.filter((addOn) => offered(addOn) || holdsAny(addOn) || isAddOnOnBooking(addOn, booked));
+  const isTaken = (addOn: ApiAddOn) => isPast(addOn, taken) && !holdsAny(addOn) && !isAddOnOnBooking(addOn, booked);
+  const callUs: TileTarget = { kind: "support", channel: "call", phone: contactPhone?.replace(/[^\d+]/g, "") || SUPPORT_PHONE, code };
+  const selected = available.find((addOn) => addOn.slug === selectedSlug && opensDetails(addOn) && !isTaken(addOn)) ?? null;
 
   return (
     <div className={CONSOLE}>
@@ -72,7 +76,8 @@ export async function Catalog({ code, nights, contactPhone, selectedSlug }: Cata
               order={order}
               inCart={isPayLater(addOn) ? payLaterInCart : addOn.slug === EXTEND_STAY_SLUG ? extension !== null : holdsAny(addOn)}
               onBooking={isAddOnOnBooking(addOn, booked)}
-              target={targetFor(addOn, code, contactPhone, reservation.door_access ?? null)}
+              target={isTaken(addOn) ? callUs : targetFor(addOn, code, contactPhone, reservation.door_access ?? null)}
+              note={isTaken(addOn) ? "Not free that day · call us" : null}
               payLater={isPayLater(addOn) ? payLater : null}
               extend={addOn.slug === EXTEND_STAY_SLUG ? { code, window: extensionWindow, inCart: extension, autoOpen: selectedSlug === EXTEND_STAY_SLUG } : null}
             />

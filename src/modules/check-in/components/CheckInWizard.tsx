@@ -47,6 +47,7 @@ function initialAnswers(checkIn: ApiCheckIn, past: CheckInExtras["past"]): Check
   if (!answers.document_type && checkIn.document?.declared_type) answers.document_type = checkIn.document.declared_type;
   if (checkIn.purchased.early_check_in || past.early_check_in) answers.early_check_in = checkIn.purchased.early_check_in;
   if (checkIn.purchased.late_check_out || past.late_check_out) answers.late_check_out = checkIn.purchased.late_check_out;
+  if (checkIn.requirements.pets_allowed === false) return { ...answers, has_pets: false, no_pets_confirmed: true, pets: [] };
   return answers;
 }
 

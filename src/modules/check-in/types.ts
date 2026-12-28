@@ -100,6 +100,7 @@ export interface ApiCheckIn {
     max_vehicles: number;
     max_guests: number;
     max_pets: number;
+    pets_allowed?: boolean;
     pet_weight_limit_lbs: number;
     document_types: { value: DocumentType; label: string }[];
     document_extensions: string[];
@@ -122,4 +123,6 @@ export interface CheckInExtras {
   pets: { daily: { itemId: string; price: number }; once: { itemId: string; price: number; name: string; perPet: boolean }[]; booked: number } | null;
   nights: number;
   past: { early_check_in: boolean; late_check_out: boolean };
+  taken: { early_check_in: boolean; late_check_out: boolean };
+  times: { early_check_in: string | null; late_check_out: string | null };
 }

@@ -5,13 +5,12 @@ import { recordId } from "@/modules/payment/services/outcome.service";
 export const metadata = { title: "Payment" };
 
 async function OutcomeFromParams({ searchParams }: PageProps<"/payment/complete">) {
-  const { pending, for: purpose, payment, order, redirect_status: redirectStatus } = await searchParams;
+  const { for: purpose, payment, order, redirect_status: redirectStatus } = await searchParams;
 
   return (
     <PaymentComplete
       query={{
         balance: purpose === "balance",
-        pending: pending === "1",
         failed: redirectStatus === "failed",
         paymentId: recordId(payment),
         quoteId: recordId(order),

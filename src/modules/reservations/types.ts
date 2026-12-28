@@ -42,6 +42,7 @@ export interface ApiInvoiceItem {
   normal_type: string | null;
   second_identifier: string | null;
   add_on_item_id: string | null;
+  quantity?: number | null;
 }
 
 export interface ApiPayment {
@@ -119,6 +120,7 @@ export interface ApiReservation {
     contact_phone: string | null;
     room_type: string | null;
     property_type: string | null;
+    pets_allowed?: boolean;
   } | null;
   confirmed_at: string | null;
   cancelled_at: string | null;
@@ -129,6 +131,8 @@ export interface ApiReservation {
   check_in_details: ApiCheckInDetails;
   check_in_progress: ApiCheckInProgress;
   door_access?: ApiDoorAccess;
+  stay_times?: ApiStayTimes | null;
+  unit_info?: ApiUnitInfo | null;
   pay_later?: { offer: ApiPayLaterOffer; plan: ApiPayLaterPlan | null };
 }
 
@@ -141,6 +145,8 @@ export type ApiReservationDocument = Omit<
   | "check_in_details"
   | "check_in_progress"
   | "door_access"
+  | "stay_times"
+  | "unit_info"
   | "pay_later"
 >;
 
@@ -151,9 +157,27 @@ export interface ApiArrival {
   check_in_required: boolean;
   checklist: ApiChecklistItem[];
   door_access: ApiDoorAccess;
+  stay_times?: ApiStayTimes | null;
+  unit_info?: ApiUnitInfo | null;
   check_in_details: ApiCheckInDetails;
   check_in_progress: ApiCheckInProgress;
   pay_later: { offer: ApiPayLaterOffer; plan: ApiPayLaterPlan | null };
+}
+
+export interface ApiUnitInfo {
+  wifi_name: string | null;
+  wifi_password: string | null;
+  parking: string | null;
+  notes: string | null;
+}
+
+export type StayTimeState = "booked" | "available" | "past" | "not_free";
+
+export interface ApiStayTimes {
+  check_in_time: string;
+  check_out_time: string;
+  early_check_in: { state: StayTimeState; time: string };
+  late_check_out: { state: StayTimeState; time: string };
 }
 
 export interface ApiReservationPayments {

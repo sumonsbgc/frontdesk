@@ -101,10 +101,17 @@ async function loadReservation(code: string): Promise<ApiReservation> {
 
   return {
     ...document,
+    listing: document.listing && {
+      ...document.listing,
+      check_in_time: arrival.stay_times?.check_in_time ?? document.listing.check_in_time,
+      check_out_time: arrival.stay_times?.check_out_time ?? document.listing.check_out_time,
+    },
     current: arrival.current,
     check_in_required: arrival.check_in_required,
     checklist: arrival.checklist,
     door_access: arrival.door_access,
+    stay_times: arrival.stay_times ?? null,
+    unit_info: arrival.unit_info ?? null,
     check_in_details: arrival.check_in_details,
     check_in_progress: arrival.check_in_progress,
     pay_later: arrival.pay_later,

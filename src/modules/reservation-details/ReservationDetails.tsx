@@ -7,7 +7,7 @@ import { getReservationAfterCheckIn } from "@/modules/reservations/services/rese
 import { extensionInCart } from "@/modules/stay/extensionInCart";
 import { getExtensionWindow } from "@/modules/stay/services/extension.service";
 import { ArrivalTrack } from "./components/ArrivalTrack";
-import { BookingSection, GuestSection, PartySection } from "./components/BookingSections";
+import { BookingSection, GuestSection, PartySection, UnitSection } from "./components/BookingSections";
 import { CheckInCallout } from "./components/CheckInCallout";
 import { UnitAccess } from "@/modules/doors/components/UnitAccess";
 import { doorsPath } from "@/modules/doors/holds";
@@ -74,6 +74,7 @@ export async function ReservationDetails({ code }: { code: string }) {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5">
+          <UnitSection reservation={reservation} />
           <GuestSection reservation={reservation} />
           <BookingSection reservation={reservation} />
           <PartySection reservation={reservation} />

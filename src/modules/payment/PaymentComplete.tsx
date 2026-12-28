@@ -9,13 +9,31 @@ import { getPaymentOutcome, type OutcomeQuery, type PaymentOutcome } from "./ser
 
 type Copy = { title: string; body: string; icon: typeof Clock; tone: string };
 
-function copyOf({ state, balance, code }: PaymentOutcome): Copy {
+function copyOf({ state, balance, code, amount }: PaymentOutcome): Copy {
   if (state === "failed") {
     return {
       title: "Payment didn’t go through",
       body: "Nothing was added to your booking. Try again, or use another card.",
       icon: CircleAlert,
       tone: "text-brand",
+    };
+  }
+
+  if (state === "refunded") {
+    return {
+      title: "We refunded your payment",
+      body: "Your items could not be added, because the booking or the price changed while you were paying. The full amount goes back to your card, usually within 5 to 10 days.",
+      icon: CircleAlert,
+      tone: "text-warn",
+    };
+  }
+
+  if (state === "waiting" && amount === null) {
+    return {
+      title: "We’re checking your payment",
+      body: "We can’t see a finished payment yet. If you just paid, wait a minute and reload this page. If it still doesn’t show, call the front desk before you pay again.",
+      icon: Clock,
+      tone: "text-warn",
     };
   }
 

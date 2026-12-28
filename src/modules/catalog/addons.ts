@@ -1,5 +1,5 @@
 import { doorHold, doorsPath, tileStatus, type DoorHold } from "@/modules/doors/holds";
-import type { ApiDoorAccess, ApiInvoiceItem, ApiReservation } from "@/modules/reservations/types";
+import type { ApiDoorAccess, ApiInvoiceItem, ApiReservation, StayTimeState } from "@/modules/reservations/types";
 import type { ApiAddOn, ApiAddOnItem } from "./types";
 
 export const DOOR_CODE_SLUG = "door-code";
@@ -56,11 +56,13 @@ export function isNightlyPetFee(item: ApiAddOnItem): boolean {
 }
 
 export function petsOnBooking(items: ApiInvoiceItem[], fee: ApiAddOnItem, nights: number): number {
+  const lines = items.filter((item) => !item.is_tax && (item.add_on_item_id === fee.id || (fee.secondIdentifier !== null && item.second_identifier === fee.secondIdentifier)));
+  const petNights = lines.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
+  if (petNights > 0) return Math.max(1, Math.round(petNights / Math.max(1, nights)));
+
   const perPet = unitPrice(fee) * Math.max(1, nights);
   if (perPet <= 0) return 0;
-  const charged = items
-    .filter((item) => !item.is_tax && (item.add_on_item_id === fee.id || (fee.secondIdentifier !== null && item.second_identifier === fee.secondIdentifier)))
-    .reduce((sum, item) => sum + item.amount, 0);
+  const charged = lines.reduce((sum, item) => sum + item.amount, 0);
   return charged > 0 ? Math.max(1, Math.round(charged / perPet)) : 0;
 }
 
@@ -78,11 +80,26 @@ function localMinute(timeZone: string | null): string {
   return `${read("year")}-${read("month")}-${read("day")} ${read("hour")}:${read("minute")}`;
 }
 
-export function pastFeeTypes(reservation: Pick<ApiReservation, "check_in" | "check_out" | "listing">): Set<string> {
+type TimedStay = Pick<ApiReservation, "check_in" | "check_out" | "listing" | "stay_times">;
+
+function feeTypesIn(state: StayTimeState, { stay_times: times }: TimedStay): Set<string> {
+  return new Set([...(times?.early_check_in.state === state ? ["early_check_in"] : []), ...(times?.late_check_out.state === state ? ["late_check_out"] : [])]);
+}
+
+export function takenFeeTypes(reservation: TimedStay): Set<string> {
+  return feeTypesIn("not_free", reservation);
+}
+
+export function pastFeeTypes(reservation: TimedStay): Set<string> {
+  if (reservation.stay_times) return feeTypesIn("past", reservation);
   const now = localMinute(reservation.listing?.timezone ?? null);
   const arrival = `${reservation.check_in.slice(0, 10)} ${(reservation.listing?.check_in_time ?? "16:00").slice(0, 5)}`;
   const departure = `${reservation.check_out.slice(0, 10)} ${(reservation.listing?.check_out_time ?? "10:00").slice(0, 5)}`;
   return new Set([...(now >= arrival ? ["early_check_in"] : []), ...(now >= departure ? ["late_check_out"] : [])]);
+}
+
+export function petsAllowed(reservation: Pick<ApiReservation, "listing">): boolean {
+  return reservation.listing?.pets_allowed !== false;
 }
 
 export function isPast(addOn: ApiAddOn, past: Set<string>): boolean {

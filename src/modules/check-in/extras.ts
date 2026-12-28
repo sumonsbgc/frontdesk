@@ -1,10 +1,10 @@
 import { pluralize } from "@/lib/utils";
-import { isNightlyPetFee, isPerPet, isPriced, pastFeeTypes, PETS_SLUG, petsOnBooking, unitPrice } from "@/modules/catalog/addons";
+import { isNightlyPetFee, isPerPet, isPriced, pastFeeTypes, petsAllowed, PETS_SLUG, petsOnBooking, takenFeeTypes, unitPrice } from "@/modules/catalog/addons";
 import type { ApiAddOn, ApiAddOnItem } from "@/modules/catalog/types";
 import type { ApiReservation } from "@/modules/reservations/types";
 import type { ApiCheckIn, CheckInAnswers, CheckInExtras, ExtraItem } from "./types";
 
-type StayForExtras = Pick<ApiReservation, "nights" | "check_in" | "check_out" | "listing" | "invoice_items">;
+type StayForExtras = Pick<ApiReservation, "nights" | "check_in" | "check_out" | "listing" | "invoice_items" | "stay_times">;
 
 type SoldOnBooking = Pick<ApiCheckIn, "purchased" | "protection">;
 
@@ -13,9 +13,10 @@ function priced(item: ApiAddOnItem | undefined) {
 }
 
 export function checkInExtras(addOns: ApiAddOn[], reservation: StayForExtras, nightsAdded = 0): CheckInExtras {
-  const past = pastFeeTypes(reservation);
+  const taken = takenFeeTypes(reservation);
+  const past = new Set([...pastFeeTypes(reservation), ...taken]);
   const items = addOns.flatMap((addOn) => addOn.items).filter((item) => !past.has(item.feeType));
-  const petItems = addOns.find((addOn) => addOn.slug === PETS_SLUG)?.items.filter(isPriced) ?? [];
+  const petItems = petsAllowed(reservation) ? (addOns.find((addOn) => addOn.slug === PETS_SLUG)?.items.filter(isPriced) ?? []) : [];
   const daily = petItems.find(isNightlyPetFee);
 
   return {
@@ -30,6 +31,8 @@ export function checkInExtras(addOns: ApiAddOn[], reservation: StayForExtras, ni
       : null,
     nights: Math.max(1, reservation.nights + nightsAdded),
     past: { early_check_in: past.has("early_check_in"), late_check_out: past.has("late_check_out") },
+    taken: { early_check_in: taken.has("early_check_in"), late_check_out: taken.has("late_check_out") },
+    times: { early_check_in: reservation.stay_times?.early_check_in.time ?? null, late_check_out: reservation.stay_times?.late_check_out.time ?? null },
   };
 }
 

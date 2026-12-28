@@ -33,6 +33,24 @@ export function GuestSection({ reservation }: { reservation: ApiReservation }) {
   );
 }
 
+export function UnitSection({ reservation }: { reservation: ApiReservation }) {
+  const info = reservation.unit_info;
+  if (!info) return null;
+
+  return (
+    <InfoSection
+      id="unit-heading"
+      title="Your unit"
+      rows={[
+        { label: "Wi-Fi name", value: info.wifi_name },
+        { label: "Wi-Fi password", value: info.wifi_password ? <span className="font-mono text-[15px] tracking-[0.04em] select-all">{info.wifi_password}</span> : null },
+        { label: "Parking", value: info.parking ? <span className="whitespace-pre-line">{info.parking}</span> : null, wide: true },
+        { label: "Good to know", value: info.notes ? <span className="whitespace-pre-line">{info.notes}</span> : null, wide: true },
+      ]}
+    />
+  );
+}
+
 export function BookingSection({ reservation }: { reservation: ApiReservation }) {
   const timeZone = reservation.listing?.timezone;
   const checkIn = reservation.check_in_details;

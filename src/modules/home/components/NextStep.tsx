@@ -74,7 +74,7 @@ function stayStep(reservation: ApiReservation, today: string): Step | null {
     const time = formatClock(reservation.listing?.check_out_time);
     return {
       title: "Check-out is today",
-      body: `${time ? `Standard check-out is ${time}. ` : ""}Call the front desk if you need more time.`,
+      body: `${time ? `Check-out is by ${time}.` : ""}Call the front desk if you need more time.`,
       icon: LogOut,
       tone: "ready",
       action: null,

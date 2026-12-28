@@ -47,17 +47,17 @@ function statusOf(addOn: ApiAddOn, inCart: boolean, payLater: PayLaterProps | nu
     return payLater.offer.state === "available" ? { text: "Night due at check-out", tone: "label" } : { text: "Not available now", tone: "label" };
   }
   if (CHECK_IN_SLUGS.has(addOn.slug)) return { text: "Part of check-in", tone: "label" };
-  if (addOn.slug === EXTEND_STAY_SLUG) return { text: "Stay a little longer", tone: "label" };
+  if (addOn.slug === EXTEND_STAY_SLUG) return { text: addOn.tagline ?? "Stay a little longer", tone: "label" };
 
   const items = sellableItems(addOn);
   const prices = items.map(unitPrice).filter((price) => price > 0);
-  if (prices.length === 0) return { text: ACTION_COPY[addOn.slug] ?? "", tone: "label" };
+  if (prices.length === 0) return { text: addOn.tagline ?? ACTION_COPY[addOn.slug] ?? "", tone: "label" };
 
   const perPet = items.find(isPerPet);
-  if (perPet) return { text: `Bring a companion · ${formatMoney(unitPrice(perPet))} a night`, tone: "label" };
+  if (perPet) return { text: `${addOn.tagline ?? "Bring a companion"} · ${formatMoney(unitPrice(perPet))} a night`, tone: "label" };
 
   const price = `${prices.length > 1 ? "from " : ""}${formatMoney(Math.min(...prices))}`;
-  const lead = items.map((item) => FEE_COPY[item.feeType]).find(Boolean);
+  const lead = addOn.tagline ?? items.map((item) => FEE_COPY[item.feeType]).find(Boolean);
   return { text: lead ? `${lead} · ${price}` : price, tone: lead ? "label" : "price" };
 }
 
@@ -113,12 +113,13 @@ type CatalogTileProps = {
   target: TileTarget;
   extend?: ExtendProps | null;
   payLater?: PayLaterProps | null;
+  note?: string | null;
 };
 
-export function CatalogTile({ addOn, inCart, onBooking = false, order = 0, target, extend, payLater = null }: CatalogTileProps) {
+export function CatalogTile({ addOn, inCart, onBooking = false, order = 0, target, extend, payLater = null, note = null }: CatalogTileProps) {
   const pilot: Pilot = inCart ? "cart" : onBooking ? "booked" : "off";
   const status: Status =
-    target.kind === "door" ? { text: target.status, tone: "label" } : statusOf(addOn, inCart, target.kind === "pay_later" ? payLater : null, onBooking);
+    note ? { text: note, tone: "label" } : target.kind === "door" ? { text: target.status, tone: "label" } : statusOf(addOn, inCart, target.kind === "pay_later" ? payLater : null, onBooking);
   const body = <TileBody addOn={addOn} pilot={pilot} status={status} />;
   const key = cn(KEY_BASE, pilot === "off" ? KEY_RAISED : KEY_PRESSED);
   const rise: CSSProperties = { animationDelay: `${Math.min(order, 12) * 45}ms` };

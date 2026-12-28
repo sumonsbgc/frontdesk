@@ -11,7 +11,6 @@ const RECORD_ID = /^[a-f0-9]{24}$/;
 
 export type OutcomeQuery = {
   balance: boolean;
-  pending: boolean;
   failed: boolean;
   paymentId: string | null;
   quoteId: string | null;
@@ -19,7 +18,7 @@ export type OutcomeQuery = {
 
 export type PaymentOutcome = {
   balance: boolean;
-  state: "added" | "waiting" | "failed";
+  state: "added" | "waiting" | "failed" | "refunded";
   code: string | null;
   items: string[];
   amount: number | null;
@@ -44,11 +43,12 @@ async function loadOutcome(query: OutcomeQuery): Promise<PaymentOutcome | null> 
   const quoteId = query.balance ? null : (query.quoteId ?? (await getCartId(code)));
   const [reservation, quote] = await Promise.all([getReservation(code), quoteId ? fetchQuote(code, quoteId) : null]);
   const payment = reservation.payments.find((candidate) => candidate.id === query.paymentId) ?? null;
+  const refunded = payment?.refund_state === "FULL";
   const added = query.balance ? balanceSettled(reservation) : quote?.status === "committed";
 
   return {
     balance: query.balance,
-    state: query.failed ? "failed" : added ? "added" : "waiting",
+    state: query.failed ? "failed" : refunded ? "refunded" : added ? "added" : "waiting",
     code,
     items: quote ? quoteTitles(quote) : [],
     amount: payment?.amount ?? null,
@@ -60,7 +60,7 @@ async function loadOutcome(query: OutcomeQuery): Promise<PaymentOutcome | null> 
 export async function getPaymentOutcome(query: OutcomeQuery): Promise<PaymentOutcome> {
   const fallback: PaymentOutcome = {
     balance: query.balance,
-    state: query.failed ? "failed" : query.pending || !query.paymentId ? "waiting" : "added",
+    state: query.failed ? "failed" : "waiting",
     code: null,
     items: [],
     amount: null,
