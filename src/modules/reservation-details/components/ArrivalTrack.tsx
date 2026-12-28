@@ -36,9 +36,9 @@ export function ArrivalTrack({ details }: { details: ApiCheckInDetails }) {
   const completed = steps.filter((step) => step.done).length;
 
   return (
-    <section aria-labelledby="arrival-heading" className="rounded-3xl border border-line bg-white p-5 sm:p-6">
+    <section aria-labelledby="arrival-heading" className="rounded-[28px] neu-card p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="arrival-heading" className="text-[12px] font-semibold tracking-[0.16em] text-stone uppercase">
+        <h2 id="arrival-heading" className="text-[12px] font-semibold tracking-[0.16em] text-console-label uppercase">
           Arrival
         </h2>
         <p className="text-[13px] font-semibold text-ink tabular-nums">
@@ -61,14 +61,14 @@ export function ArrivalTrack({ details }: { details: ApiCheckInDetails }) {
             <span
               className={cn(
                 "relative flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
-                step.done ? "bg-done text-white" : "border-2 border-line bg-white text-mist",
+                step.done ? "bg-done text-white shadow-pilot-green" : "neu-well text-mist",
               )}
             >
               {step.done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : index + 1}
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[14px] font-semibold text-ink">{step.label}</span>
-              <span className={cn("text-[12.5px]", step.done ? "text-done" : "text-stone")}>{step.note}</span>
+              <span className={cn("text-[12.5px]", step.done ? "text-done" : "text-console-label")}>{step.note}</span>
             </span>
             <span className="sr-only">{step.done ? "Done" : "To do"}</span>
           </li>

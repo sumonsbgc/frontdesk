@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, Loader2, Pencil } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { FormNotice } from "@/components/frontdesk/FormNotice";
-import { updateCheckInAction } from "../actions/check-in.actions";
+import { runAction } from "@/lib/api/errors/runAction";
+import { formatMoney } from "@/lib/utils";
+import { payCheckInExtrasAction, updateCheckInAction } from "../actions/check-in.actions";
+import { itemsTotal } from "../extras";
 import { contactErrors, partyErrors, type StepErrors } from "../validate";
-import type { ApiCheckIn, CheckInAnswers, CheckInDocument, ProtectionChoice } from "../types";
+import type { ApiCheckIn, CheckInAnswers, CheckInDocument, ExtraItem, ProtectionChoice } from "../types";
 import { ContactFields, GuestFields, VehicleFields } from "./DetailsStep";
 import { AgreementDownload } from "./AgreementDownload";
 import { DocumentStep, typeLabel } from "./DocumentStep";
@@ -18,13 +21,15 @@ type SubmittedCheckInProps = {
   checkIn: ApiCheckIn;
   justSubmitted: boolean;
   extrasFailed: boolean;
+  unpaid: ExtraItem[];
+  protectionUnpaid: boolean;
 };
 
 function longDate(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Phoenix" }).format(new Date(iso));
 }
 
-export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed }: SubmittedCheckInProps) {
+export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed, unpaid, protectionUnpaid }: SubmittedCheckInProps) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [answers, setAnswers] = useState<CheckInAnswers>(checkIn.answers);
@@ -52,7 +57,7 @@ export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed }:
     startTransition(async () => {
       const changes: CheckInAnswers = { email: answers.email, phone: answers.phone };
       if (full) Object.assign(changes, { has_vehicles: answers.has_vehicles, vehicles: answers.vehicles, has_guests: answers.has_guests, guests: answers.guests });
-      const result = await updateCheckInAction(code, changes);
+      const result = await runAction(() => updateCheckInAction(code, changes));
       if (!result.ok) {
         setNotice({ tone: "error", text: result.message });
         return;
@@ -70,16 +75,17 @@ export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed }:
   return (
     <div className="flex flex-col gap-5">
       {notice ? <FormNotice tone={notice.tone}>{notice.text}</FormNotice> : null}
-      {extrasFailed ? <FormNotice tone="error">We couldn&apos;t add your check-in extras to your order. Add them from the front desk page.</FormNotice> : null}
+      {extrasFailed && unpaid.length ? <FormNotice tone="error">We couldn&apos;t add your check-in items to your order. Use Pay now below to try again.</FormNotice> : null}
+      {unpaid.length ? <UnpaidItems code={code} items={unpaid} required={protectionUnpaid} /> : null}
 
-      <section className="flex flex-col gap-4 rounded-3xl bg-done-soft p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <section className="flex flex-col gap-4 rounded-3xl neu-well p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div className="flex items-start gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-done text-white">
             <CircleCheck className="size-5" aria-hidden />
           </span>
           <div>
             <h2 className="text-[18px] font-bold text-ink">Check-in form submitted</h2>
-            <p className="text-[14px] text-stone">
+            <p className="text-[14px] text-console-label">
               {checkIn.submitted_at ? `Submitted ${longDate(checkIn.submitted_at)}` : "Submitted"}
               {checkIn.edited_at ? ` · Updated ${longDate(checkIn.edited_at)}` : ""}
             </p>
@@ -118,7 +124,7 @@ export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed }:
           </div>
         </StepCard>
       ) : (
-        <section className="rounded-3xl border border-line bg-white p-5 sm:p-7">
+        <section className="rounded-[28px] neu-card p-5 sm:p-7">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[19px] font-bold text-ink">What you told us</h2>
             {canEdit ? (
@@ -136,9 +142,9 @@ export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed }:
                 <Item label="Guests" value={guests.length ? guests.map((guest) => guest.full_name).join(", ") : "Only me"} />
                 <Item label="Cars" value={vehicles.length ? vehicles.map((vehicle) => [vehicle.plate, vehicle.type].filter(Boolean).join(" · ")).join(", ") : "No car"} />
                 <Item label="Pets" value={answers.has_pets ? (answers.pets ?? []).map((pet) => pet.type).join(", ") : "No pets"} />
-                <Item label="Early check-in" value={answers.early_check_in ? "Yes" : "No"} />
-                <Item label="Late check-out" value={answers.late_check_out ? "Yes" : "No"} />
-                <Item label="Damage protection" value={protectionLabel(checkIn, answers.protection)} />
+                <Item label="Early check-in" value={timeLabel(answers.early_check_in, checkIn.purchased.early_check_in)} />
+                <Item label="Late check-out" value={timeLabel(answers.late_check_out, checkIn.purchased.late_check_out)} />
+                <Item label="Damage protection" value={protectionLabel(checkIn, answers.protection, protectionUnpaid)} />
                 <Item label="Photo ID" value={document ? `${typeLabel(checkIn, document.declared_type)} · ${idState(document)}` : "Not uploaded"} />
               </>
             ) : null}
@@ -153,13 +159,70 @@ export function SubmittedCheckIn({ code, checkIn, justSubmitted, extrasFailed }:
   );
 }
 
+function timeLabel(wanted: boolean | null | undefined, purchased: boolean): string {
+  if (purchased) return "On your booking";
+  return wanted ? "Requested, not on your booking" : "No";
+}
+
 const PROTECTION_NAMES: Record<ProtectionChoice, string> = { waiver: "Damage waiver", deposit: "Security deposit" };
 
-function protectionLabel(checkIn: ApiCheckIn, choice: ProtectionChoice | null | undefined): string {
+function protectionLabel(checkIn: ApiCheckIn, choice: ProtectionChoice | null | undefined, unpaid: boolean): string {
   if (!choice) return "Not chosen";
   const option = checkIn.protection.options.find((each) => each.value === choice);
   const name = option?.title ?? PROTECTION_NAMES[choice];
+  if (unpaid) return `${name} · not paid yet`;
   return checkIn.protection.covered === choice ? `${name} · already on your booking` : name;
+}
+
+function UnpaidItems({ code, items, required }: { code: string; items: ExtraItem[]; required: boolean }) {
+  const router = useRouter();
+  const [failure, setFailure] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  const pay = () =>
+    startTransition(async () => {
+      const result = await runAction(() => payCheckInExtrasAction(code));
+      if (!result.ok) {
+        setFailure(result.message);
+        return;
+      }
+      setFailure(null);
+      router.push(result.data.next);
+      router.refresh();
+    });
+
+  return (
+    <section className="rounded-[28px] neu-card p-5 sm:p-7">
+      <h2 className="text-[19px] font-bold text-ink">{required ? "Payment needed" : "Not on your booking yet"}</h2>
+      <p className="mt-1 text-[14px] text-console-label">
+        {required
+          ? "Your form is submitted, but your damage protection isn't paid yet. Please pay before you arrive."
+          : "You asked for these when you checked in. Pay to add them to your booking."}
+      </p>
+      <ul className="mt-4 flex flex-col gap-2 text-[14px]">
+        {items.map((item) => (
+          <li key={item.line.itemId} className="flex justify-between gap-3">
+            <span className="min-w-0 text-ink">{item.name}</span>
+            <span className="font-semibold text-ink tabular-nums">{formatMoney(item.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-[14px] text-console-label">
+          <span className="font-bold text-ink tabular-nums">{formatMoney(itemsTotal(items))}</span> before taxes
+        </p>
+        <Button size="lg" onClick={pay} disabled={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          Pay now
+        </Button>
+      </div>
+      {failure ? (
+        <div className="mt-3">
+          <FormNotice tone="error">{failure}</FormNotice>
+        </div>
+      ) : null}
+    </section>
+  );
 }
 
 function idState(document: CheckInDocument): string {
@@ -171,7 +234,7 @@ function idState(document: CheckInDocument): string {
 function Item({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-[12.5px] text-stone">{label}</dt>
+      <dt className="text-[12.5px] text-console-label">{label}</dt>
       <dd className="font-medium break-words text-ink">{value || "Not given"}</dd>
     </div>
   );

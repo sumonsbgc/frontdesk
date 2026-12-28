@@ -3,28 +3,33 @@
 import { useState, useTransition } from "react";
 import { Loader2, Minus, PawPrint, Plus, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import { runAction } from "@/lib/api/errors/runAction";
 import { formatMoney } from "@/lib/utils";
 import { addToCart, removeFromCart } from "@/modules/cart/actions/cart.actions";
 import type { CartLine } from "@/modules/cart/types";
 
 type PricedItem = { id: string; name: string; price: number };
 
+type OnceFee = PricedItem & { perPet: boolean };
+
 type PetsPickerProps = {
   code: string;
   nights: number;
   maxPets: number;
   dailyFee: PricedItem;
-  onceFees: PricedItem[];
+  onceFees: OnceFee[];
   petsInCart: number;
+  petsBooked: number;
 };
 
-export function PetsPicker({ code, nights, maxPets, dailyFee, onceFees, petsInCart }: PetsPickerProps) {
+export function PetsPicker({ code, nights, maxPets, dailyFee, onceFees, petsInCart, petsBooked }: PetsPickerProps) {
   const [pets, setPets] = useState(Math.max(1, petsInCart));
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const dailyTotal = pets * dailyFee.price * nights;
-  const total = dailyTotal + onceFees.reduce((sum, fee) => sum + fee.price, 0);
+  const onceTotal = (fee: OnceFee) => fee.price * (fee.perPet ? pets : 1);
+  const total = dailyTotal + onceFees.reduce((sum, fee) => sum + onceTotal(fee), 0);
   const allIds = [dailyFee.id, ...onceFees.map((fee) => fee.id)];
   const unchanged = petsInCart === pets;
 
@@ -32,35 +37,35 @@ export function PetsPicker({ code, nights, maxPets, dailyFee, onceFees, petsInCa
     startTransition(async () => {
       const lines: CartLine[] = [
         { itemId: dailyFee.id, quantity: pets * nights },
-        ...onceFees.map((fee) => ({ itemId: fee.id, quantity: null })),
+        ...onceFees.map((fee) => ({ itemId: fee.id, quantity: fee.perPet ? pets : null })),
       ];
-      const result = await addToCart(code, lines);
+      const result = await runAction(() => addToCart(code, lines));
       setError(result.ok ? null : result.message);
     });
 
   const remove = () =>
     startTransition(async () => {
-      const result = await removeFromCart(code, allIds);
+      const result = await runAction(() => removeFromCart(code, allIds));
       setError(result.ok ? null : result.message);
       if (result.ok) setPets(1);
     });
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-2xl bg-white p-5 sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <span className="font-semibold text-ink">How many pets?</span>
-          <div className="flex items-center gap-3">
+      <div className="rounded-[20px] bg-console p-4 shadow-well sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <span className="min-w-0 text-[15px] leading-snug font-semibold text-ink sm:text-base">{petsBooked > 0 ? "How many more pets?" : "How many pets?"}</span>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setPets((count) => Math.max(1, count - 1))}
               disabled={pets <= 1 || pending}
               aria-label="One pet fewer"
-              className="flex size-9 items-center justify-center rounded-full border border-line text-ink disabled:opacity-30"
+              className="flex size-9 items-center justify-center rounded-full bg-console text-ink shadow-key-sm transition-[box-shadow] duration-150 active:shadow-well disabled:opacity-40 disabled:shadow-none"
             >
               <Minus className="size-4" aria-hidden />
             </button>
-            <span className="w-5 text-center text-lg font-bold tabular-nums" aria-live="polite">
+            <span className="w-6 text-center font-display text-xl font-bold tabular-nums" aria-live="polite">
               {pets}
             </span>
             <button
@@ -68,7 +73,7 @@ export function PetsPicker({ code, nights, maxPets, dailyFee, onceFees, petsInCa
               onClick={() => setPets((count) => Math.min(maxPets, count + 1))}
               disabled={pets >= maxPets || pending}
               aria-label="One more pet"
-              className="flex size-9 items-center justify-center rounded-full border border-line text-ink disabled:opacity-30"
+              className="flex size-9 items-center justify-center rounded-full bg-console text-ink shadow-key-sm transition-[box-shadow] duration-150 active:shadow-well disabled:opacity-40 disabled:shadow-none"
             >
               <Plus className="size-4" aria-hidden />
             </button>
@@ -78,23 +83,23 @@ export function PetsPicker({ code, nights, maxPets, dailyFee, onceFees, petsInCa
         <dl className="flex flex-col gap-2 text-[15px] tabular-nums">
           {onceFees.map((fee) => (
             <div key={fee.id} className="flex justify-between gap-4">
-              <dt className="text-stone">{fee.name}</dt>
-              <dd className="font-semibold text-ink">{formatMoney(fee.price)}</dd>
+              <dt className="text-console-label">{fee.name}</dt>
+              <dd className="font-semibold text-ink">{formatMoney(onceTotal(fee))}</dd>
             </div>
           ))}
           <div className="flex justify-between gap-4">
-            <dt className="text-stone">{dailyFee.name}</dt>
+            <dt className="text-console-label">{dailyFee.name}</dt>
             <dd className="font-semibold text-ink">{formatMoney(dailyTotal)}</dd>
           </div>
-          <p className="text-[13px] text-stone">
+          <p className="text-[13px] text-console-label">
             {pets} {pets === 1 ? "pet" : "pets"} × {formatMoney(dailyFee.price)} × {nights} {nights === 1 ? "night" : "nights"}
           </p>
-          <div className="mt-2 flex justify-between gap-4 border-t border-line pt-3">
+          <div className="mt-2 flex justify-between gap-4 border-t border-white/80 pt-3">
             <dt className="font-bold text-ink">Total</dt>
             <dd className="font-bold text-ink">{formatMoney(total)}</dd>
           </div>
         </dl>
-        <p className="mt-2 text-[12.5px] text-stone">Tax is added in your order overview.</p>
+        <p className="mt-2 text-[12.5px] text-console-label">Tax is added in your order overview.</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row">

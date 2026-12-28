@@ -1,7 +1,7 @@
 "use client";
 
 import { formatMoney, pluralize } from "@/lib/utils";
-import { extraLines, extrasTotal, petCount } from "../extras";
+import { extraItems, itemsTotal, petCount } from "../extras";
 import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInExtras, CheckInStep } from "../types";
 import { typeLabel } from "./DocumentStep";
 
@@ -21,14 +21,13 @@ export function ReviewStep({ checkIn, answers, document, extras, goTo }: ReviewS
   const guests = answers.has_guests ? (answers.guests ?? []).filter((guest) => guest.full_name) : [];
   const vehicles = answers.has_vehicles ? (answers.vehicles ?? []).filter((vehicle) => vehicle.plate) : [];
   const pets = petCount(answers);
-  const lines = checkIn.form === "full" ? extraLines(answers, extras, checkIn) : [];
-  const total = checkIn.form === "full" ? extrasTotal(answers, extras, checkIn) : 0;
+  const items = checkIn.form === "full" ? extraItems(answers, extras, checkIn) : [];
   const protection = checkIn.protection.options.find((option) => option.value === answers.protection);
 
   return (
-    <section className="rounded-3xl border border-line bg-white p-5 sm:p-7">
+    <section className="rounded-[28px] neu-card p-5 sm:p-7">
       <h2 className="text-[19px] font-bold tracking-[-0.01em] text-ink sm:text-[22px]">Check and submit</h2>
-      <p className="mt-1 text-[14px] text-stone">Make sure everything is right. You can change your contact details, cars and guests later.</p>
+      <p className="mt-1 text-[14px] text-console-label">Make sure everything is right. You can change your contact details, cars and guests later.</p>
 
       <dl className="mt-5 divide-y divide-line">
         <Group title="Contact" onEdit={() => goTo("details")}>
@@ -66,10 +65,21 @@ export function ReviewStep({ checkIn, answers, document, extras, goTo }: ReviewS
         ) : null}
       </dl>
 
-      {lines.length ? (
-        <div className="mt-5 rounded-2xl bg-blush px-4 py-3.5 text-[14px] leading-snug text-brand-deep">
-          After you submit, we add {pluralize(lines.length, "item", "items")} to your order
-          {total > 0 ? <> for about {formatMoney(total)} plus any taxes</> : null}. You pay for them on the next page.
+      {items.length ? (
+        <div className="mt-5 rounded-2xl neu-well px-4 py-3.5 text-[14px] leading-snug text-ink">
+          <p className="font-semibold">To pay after you submit</p>
+          <ul className="mt-2 flex flex-col gap-1.5">
+            {items.map((item) => (
+              <li key={item.line.itemId} className="flex justify-between gap-3">
+                <span className="min-w-0 text-console-label">{item.name}</span>
+                <span className="font-medium tabular-nums">{formatMoney(item.amount)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 flex justify-between gap-3 border-t border-line pt-2 font-semibold">
+            <span>Total before taxes</span>
+            <span className="tabular-nums">{formatMoney(itemsTotal(items))}</span>
+          </p>
         </div>
       ) : null}
     </section>
@@ -80,9 +90,9 @@ function Group({ title, onEdit, children }: { title: string; onEdit?: () => void
   return (
     <div className="py-4 first:pt-0">
       <div className="mb-2 flex items-center justify-between">
-        <dt className="text-[12px] font-semibold tracking-[0.14em] text-stone uppercase">{title}</dt>
+        <dt className="text-[12px] font-semibold tracking-[0.14em] text-console-label uppercase">{title}</dt>
         {onEdit ? (
-          <button type="button" onClick={onEdit} className="cursor-pointer rounded-full px-2.5 py-1 text-[13px] font-semibold text-brand hover:bg-blush">
+          <button type="button" onClick={onEdit} className="cursor-pointer rounded-full px-2.5 py-1 text-[13px] font-semibold text-brand hover:bg-white/60">
             Change
           </button>
         ) : null}
@@ -95,7 +105,7 @@ function Group({ title, onEdit, children }: { title: string; onEdit?: () => void
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
   return (
     <div className="grid grid-cols-[minmax(0,130px)_1fr] gap-3 text-[14px] sm:grid-cols-[180px_1fr]">
-      <span className="text-stone">{label}</span>
+      <span className="text-console-label">{label}</span>
       <span className="min-w-0 font-medium break-words text-ink">{value || "Not given"}</span>
     </div>
   );

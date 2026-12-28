@@ -107,8 +107,8 @@ export function SignaturePad({ value, onChange, invalid, disabled }: SignaturePa
     <div className="flex flex-col gap-2">
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl border-2 border-dashed bg-[repeating-linear-gradient(0deg,transparent,transparent_47px,rgb(23_23_37/0.05)_47px,rgb(23_23_37/0.05)_48px)]",
-          invalid && !hasInk ? "border-brand" : "border-line",
+          "relative overflow-hidden rounded-[24px] shadow-well bg-[repeating-linear-gradient(0deg,transparent,transparent_47px,rgb(23_23_37/0.06)_47px,rgb(23_23_37/0.06)_48px),var(--color-console)]",
+          invalid && !hasInk ? "ring-2 ring-brand" : null,
         )}
       >
         <canvas
@@ -132,7 +132,7 @@ export function SignaturePad({ value, onChange, invalid, disabled }: SignaturePa
           type="button"
           onClick={clear}
           disabled={disabled || !hasInk}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-blush disabled:cursor-default disabled:text-mist disabled:hover:bg-transparent"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold text-brand hover:bg-white/60 disabled:cursor-default disabled:text-mist disabled:hover:bg-transparent"
         >
           <Eraser className="size-4" aria-hidden />
           Clear and sign again

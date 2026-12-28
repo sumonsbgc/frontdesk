@@ -5,6 +5,7 @@ import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { CreditCard, Loader2 } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import { runAction } from "@/lib/api/errors/runAction";
 import { formatMoney } from "@/lib/utils";
 import { startCardPaymentAction } from "../actions/payment.actions";
 import type { CardPaymentSession, PaymentMode } from "../types/payment.types";
@@ -30,7 +31,7 @@ export function CardPayment({ code, amount, currency, mode = "cart" }: CardPayme
 
   const start = () =>
     startTransition(async () => {
-      const result = await startCardPaymentAction(code, mode);
+      const result = await runAction(() => startCardPaymentAction(code, mode));
       if (result.ok) setSession(result.data);
       else setError(result.message);
     });

@@ -8,7 +8,7 @@ function SignOutButton() {
     <form action={signOut}>
       <button
         type="submit"
-        className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold text-stone transition-colors hover:bg-blush hover:text-brand"
+        className="inline-flex h-10 items-center gap-1.5 rounded-full bg-console px-4 text-[13.5px] font-semibold text-ink-soft shadow-key-sm transition-[box-shadow,color] duration-200 hover:text-brand active:shadow-well"
       >
         <LogOut className="size-4" aria-hidden />
         <span>Sign out</span>
@@ -26,7 +26,7 @@ export async function GuestHeader() {
       home="/reservations"
       actions={
         <>
-          {name ? <span className="hidden text-[13.5px] text-stone lg:inline">Hi, {name}</span> : null}
+          {name ? <span className="hidden text-[13.5px] text-console-label lg:inline">Hi, {name}</span> : null}
           <SignOutButton />
         </>
       }

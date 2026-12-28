@@ -27,6 +27,18 @@ export function doorHold(reason: DoorAccessHold, code: string): DoorHold {
         body: "To access your unit details, please complete your check-in form.",
         action: { label: "Start check-in", href: checkIn },
       };
+    case "protection_unpaid":
+      return {
+        title: "Damage protection isn’t paid yet",
+        body: "Pay the damage waiver or security deposit you chose at check-in. Your door code unlocks after the payment.",
+        action: { label: "See what to pay", href: checkIn },
+      };
+    case "id_unreadable":
+      return {
+        title: "We couldn’t read your ID",
+        body: "Upload a clearer photo of your ID from your check-in form.",
+        action: { label: "Open check-in", href: checkIn },
+      };
     case "id_rejected":
       return {
         title: "Your ID needs another look",

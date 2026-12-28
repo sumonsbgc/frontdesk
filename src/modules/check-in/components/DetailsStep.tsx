@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Dialog } from "radix-ui";
 import { CarFront, Plus, TriangleAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { cn, formatMoney, pluralize } from "@/lib/utils";
+import { CHECK_IN_FLOW, type CheckInFlowStep } from "@/modules/catalog/flows";
 import type { StepErrors } from "../validate";
 import type { ApiCheckIn, CheckInAnswers, CheckInExtras, GuestRow, PetRow, VehicleRow } from "../types";
 import { FieldError, Input, StepCard, YesNo } from "./fields";
@@ -47,17 +48,17 @@ export function VehicleFields({ answers, update, errors, required, max }: { answ
         error={errors.has_vehicles}
         hint={required ? "Every car parked at this property must be registered." : undefined}
       />
-      <p className="flex items-start gap-2 rounded-2xl bg-warn-soft px-4 py-3 text-[13.5px] leading-snug text-warn">
+      <p className="flex items-start gap-2 rounded-2xl neu-well px-4 py-3 text-[13.5px] leading-snug text-warn">
         <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden />
         Unregistered cars will be towed at the owner&apos;s expense.
       </p>
       {answers.has_vehicles ? (
         <div className="flex flex-col gap-3">
           {vehicles.map((vehicle, index) => (
-            <div key={index} className="rounded-2xl bg-paper p-4">
+            <div key={index} className="rounded-2xl neu-well p-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-                  <CarFront className="size-4 text-stone" aria-hidden />
+                  <CarFront className="size-4 text-console-label" aria-hidden />
                   {ordinal(index)} vehicle
                 </span>
                 {index > 0 ? (
@@ -94,7 +95,7 @@ export function GuestFields({ answers, update, errors, max }: { answers: CheckIn
       {answers.has_guests ? (
         <div className="flex flex-col gap-3">
           {guests.map((guest, index) => (
-            <div key={index} className="rounded-2xl bg-paper p-4">
+            <div key={index} className="rounded-2xl neu-well p-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-[14px] font-semibold text-ink">{ordinal(index)} guest</span>
                 {index > 0 ? <RemoveRow label={`Remove the ${ordinal(index)} guest`} onClick={() => setGuests(guests.filter((_, at) => at !== index))} /> : null}
@@ -138,14 +139,14 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
       {answers.has_pets ? (
         <div className="flex flex-col gap-3">
           {pets.map((pet, index) => (
-            <div key={index} className="flex items-end gap-3 rounded-2xl bg-paper p-4">
+            <div key={index} className="flex items-end gap-3 rounded-2xl neu-well p-4">
               <label className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <span className="text-[13px] font-semibold text-ink">{ordinal(index)} pet</span>
                 <select
                   value={pet.type ?? ""}
                   onChange={(event) => setPets(pets.map((row, at) => (at === index ? { type: event.target.value || null } : row)))}
                   aria-invalid={errors[`pets.${index}.type`] ? true : undefined}
-                  className="h-12 w-full cursor-pointer rounded-2xl border border-line bg-white px-4 text-base text-ink outline-none focus:border-ink aria-invalid:border-brand"
+                  className="h-12 w-full cursor-pointer rounded-2xl neu-well px-4 text-base text-ink outline-none focus:ring-2 focus:ring-brand/40 aria-invalid:ring-2 aria-invalid:ring-brand"
                 >
                   <option value="">Choose a pet type</option>
                   {checkIn.pet_types.map((type) => (
@@ -166,9 +167,9 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
             </AddRow>
           ) : null}
           {extras.pets && !checkIn.purchased.pets && count > 0 ? (
-            <p className="text-[13.5px] text-stone">
+            <p className="text-[13.5px] text-console-label">
               Pet fee: {formatMoney(perNight)} per pet per night
-              {once.map((fee) => ` + ${fee.name.toLowerCase()} ${formatMoney(fee.price)}`).join("")}. It is added to your order after check-in.
+              {once.map((fee) => ` + ${fee.name.toLowerCase()} ${formatMoney(fee.price)}${fee.perPet ? " per pet" : ""}`).join("")}. It is added to your order after check-in.
             </p>
           ) : null}
           {checkIn.purchased.pets ? <p className="text-[13.5px] font-medium text-done">Your pet fee is already paid.</p> : null}
@@ -178,9 +179,9 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
       <Dialog.Root open={confirming} onOpenChange={setConfirming}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(15_15_25/0.45)]" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 animate-rise rounded-[28px] bg-white p-6 shadow-2xl focus-visible:outline-none">
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 animate-rise rounded-[28px] key-surface p-6 shadow-2xl focus-visible:outline-none">
             <Dialog.Title className="text-xl font-bold text-ink">No pets on this stay?</Dialog.Title>
-            <Dialog.Description className="mt-2 text-[14.5px] leading-relaxed text-stone">
+            <Dialog.Description className="mt-2 text-[14.5px] leading-relaxed text-console-label">
               Register every pet and pay the pet fee. Unregistered pets can lead to an early check-out without a refund.
             </Dialog.Description>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -224,8 +225,36 @@ function TimeChoice({ label, value, onChange, error, price, purchased, purchased
   );
 }
 
-export function DetailsStep(props: DetailsStepProps) {
+function ExtraField({ step, ...props }: DetailsStepProps & { step: Exclude<CheckInFlowStep, "protection"> }) {
   const { checkIn, answers, update, errors, extras } = props;
+
+  if (step === "pets") return <PetFields {...props} />;
+
+  return step === "early_check_in" ? (
+    <TimeChoice
+      label="Do you plan to check in early?"
+      value={answers.early_check_in}
+      onChange={(early_check_in) => update({ early_check_in })}
+      error={errors.early_check_in}
+      price={extras.earlyCheckIn?.price ?? null}
+      purchased={checkIn.purchased.early_check_in}
+      purchasedText="Early check-in is already on your booking."
+    />
+  ) : (
+    <TimeChoice
+      label="Do you plan to check out late?"
+      value={answers.late_check_out}
+      onChange={(late_check_out) => update({ late_check_out })}
+      error={errors.late_check_out}
+      price={extras.lateCheckOut?.price ?? null}
+      purchased={checkIn.purchased.late_check_out}
+      purchasedText="Late check-out is already on your booking."
+    />
+  );
+}
+
+export function DetailsStep(props: DetailsStepProps) {
+  const { checkIn, answers, update, errors } = props;
 
   if (checkIn.form === "short") {
     return (
@@ -235,40 +264,27 @@ export function DetailsStep(props: DetailsStepProps) {
     );
   }
 
+  const shown = CHECK_IN_FLOW.filter((step) => step !== "protection").filter((step) => step === "pets" || checkIn.purchased[step] || !props.extras.past[step]);
+
   return (
     <div className="flex flex-col gap-5">
       <StepCard title="Your contact details" description={`Checking in as ${checkIn.guest_name}. We use these to reach you about your stay.`}>
         <ContactFields answers={answers} update={update} errors={errors} />
       </StepCard>
 
-      <StepCard title="Who and what is coming">
+      <StepCard title="Who is coming">
         <VehicleFields answers={answers} update={update} errors={errors} required={checkIn.requirements.vehicles_required} max={checkIn.requirements.max_vehicles} />
         <Divider />
         <GuestFields answers={answers} update={update} errors={errors} max={checkIn.requirements.max_guests} />
-        <Divider />
-        <PetFields {...props} />
       </StepCard>
 
-      <StepCard title="Arrival and departure">
-        <TimeChoice
-          label="Do you plan to check in early?"
-          value={answers.early_check_in}
-          onChange={(early_check_in) => update({ early_check_in })}
-          error={errors.early_check_in}
-          price={extras.earlyCheckIn?.price ?? null}
-          purchased={checkIn.purchased.early_check_in}
-          purchasedText="Early check-in is already on your booking."
-        />
-        <Divider />
-        <TimeChoice
-          label="Do you plan to check out late?"
-          value={answers.late_check_out}
-          onChange={(late_check_out) => update({ late_check_out })}
-          error={errors.late_check_out}
-          price={extras.lateCheckOut?.price ?? null}
-          purchased={checkIn.purchased.late_check_out}
-          purchasedText="Late check-out is already on your booking."
-        />
+      <StepCard title="Arrival, departure and pets">
+        {shown.map((step, at) => (
+          <Fragment key={step}>
+            {at > 0 ? <Divider /> : null}
+            <ExtraField step={step} {...props} />
+          </Fragment>
+        ))}
       </StepCard>
     </div>
   );
@@ -284,7 +300,7 @@ function AddRow({ onClick, children, disabled }: { onClick: () => void; children
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-[14px] font-semibold text-brand hover:bg-blush disabled:cursor-default disabled:text-mist disabled:hover:bg-transparent"
+      className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-[14px] font-semibold text-brand hover:bg-white/60 disabled:cursor-default disabled:text-mist disabled:hover:bg-transparent"
     >
       <Plus className="size-4" aria-hidden />
       {children}
@@ -294,7 +310,7 @@ function AddRow({ onClick, children, disabled }: { onClick: () => void; children
 
 function RemoveRow({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className={cn("flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-stone hover:bg-blush hover:text-brand")}>
+    <button type="button" onClick={onClick} aria-label={label} className={cn("flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-console-label hover:bg-white/60 hover:text-brand")}>
       <Trash2 className="size-4" aria-hidden />
     </button>
   );

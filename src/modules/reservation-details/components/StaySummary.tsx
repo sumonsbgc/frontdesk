@@ -23,36 +23,36 @@ export function StaySummary({ reservation, extend }: StaySummaryProps) {
   const owed = payLaterDue(reservation);
 
   return (
-    <section aria-label="Stay at a glance" className="flex flex-col gap-5 rounded-3xl border border-line bg-white p-5 sm:p-6">
+    <section aria-label="Stay at a glance" className="flex flex-col gap-5 rounded-[28px] neu-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full px-3 py-1 text-[12.5px] font-semibold", TONE_CLASSES[reservationTone(reservation.status)])}>
           {humanize(reservation.status)}
         </span>
-        <span className="rounded-full bg-paper px-3 py-1 text-[12.5px] font-semibold text-stone">
+        <span className="rounded-full neu-well px-3 py-1 text-[12.5px] font-semibold text-console-label">
           {pluralize(reservation.nights, "night", "nights")}
         </span>
-        <span className="rounded-full bg-paper px-3 py-1 text-[12.5px] font-semibold text-stone">
+        <span className="rounded-full neu-well px-3 py-1 text-[12.5px] font-semibold text-console-label">
           {pluralize(reservation.guests, "guest", "guests")}
         </span>
       </div>
 
       <dl className="grid grid-cols-2 gap-4">
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-stone">Check in</dt>
+          <dt className="text-[12.5px] text-console-label">Check in</dt>
           <dd className="text-[16px] font-semibold text-ink">{longDay(reservation.check_in)}</dd>
-          {checkInTime ? <dd className="text-[13px] text-stone">from {checkInTime}</dd> : null}
+          {checkInTime ? <dd className="text-[13px] text-console-label">from {checkInTime}</dd> : null}
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-stone">Check out</dt>
+          <dt className="text-[12.5px] text-console-label">Check out</dt>
           <dd className="text-[16px] font-semibold text-ink">{longDay(reservation.check_out)}</dd>
-          {checkOutTime ? <dd className="text-[13px] text-stone">by {checkOutTime}</dd> : null}
+          {checkOutTime ? <dd className="text-[13px] text-console-label">by {checkOutTime}</dd> : null}
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-stone">Total</dt>
+          <dt className="text-[12.5px] text-console-label">Total</dt>
           <dd className="text-[16px] font-semibold text-ink tabular-nums">{formatMoney(reservation.money.total_price, currency)}</dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-[12.5px] text-stone">{due ? "Balance due" : "Balance"}</dt>
+          <dt className="text-[12.5px] text-console-label">{due ? "Balance due" : "Balance"}</dt>
           <dd className={cn("text-[16px] font-semibold tabular-nums", due ? "text-brand" : "text-done")}>
             {due ? formatMoney(reservation.money.balance_due, currency) : "Paid in full"}
           </dd>
@@ -60,7 +60,7 @@ export function StaySummary({ reservation, extend }: StaySummaryProps) {
       </dl>
 
       {plan && owed > 0 ? (
-        <div className="flex flex-col gap-3 rounded-2xl bg-blush p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 rounded-2xl neu-well p-4 sm:flex-row sm:items-center">
           <CalendarClock className="size-5 shrink-0 text-brand" aria-hidden />
           <p className="flex-1 text-[14px] text-brand-deep">
             <strong>{formatMoney(owed, currency)}</strong> for your pay later night {plan.overdue ? "is overdue" : `is due by check-out, ${longDay(plan.due_on)}`}.

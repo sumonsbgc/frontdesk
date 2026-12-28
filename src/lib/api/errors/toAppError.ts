@@ -1,12 +1,10 @@
-import { redirect } from "next/navigation";
-import { EXPIRED_SIGN_OUT_PATH } from "@/lib/auth/constants";
-import type { FailureResponse } from "../type";
+import type { FailureResponse } from "@/lib/http/core/types/response";
 import { AppError, ErrorCode } from "./AppError";
 import { extractApiMessage } from "./extractApiMessage";
 
-const UNAUTHORIZED_STATUS = 401;
+type ApiFailure = Omit<FailureResponse, "headers">;
 
-export function toAppError(failure: FailureResponse): AppError {
+export function toAppError(failure: ApiFailure): AppError {
   const details = { status: failure.status, cause: failure.error };
 
   switch (failure.kind) {
@@ -30,11 +28,4 @@ export function toAppError(failure: FailureResponse): AppError {
     case "http":
       return AppError.fromHttpStatus(failure.status, extractApiMessage(failure.data), failure.data);
   }
-}
-
-export function handleApiError(failure: FailureResponse, options: { redirectOnUnauthorized: boolean }): never {
-  if (options.redirectOnUnauthorized && failure.status === UNAUTHORIZED_STATUS) {
-    redirect(EXPIRED_SIGN_OUT_PATH);
-  }
-  throw toAppError(failure);
 }

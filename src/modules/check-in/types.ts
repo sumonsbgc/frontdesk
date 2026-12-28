@@ -1,3 +1,11 @@
+import type { CartLine } from "@/modules/cart/types";
+
+export interface ExtraItem {
+  name: string;
+  amount: number;
+  line: CartLine;
+}
+
 export type CheckInStep = "details" | "agreement" | "document" | "protection" | "review";
 
 export type ProtectionChoice = "waiver" | "deposit";
@@ -111,6 +119,7 @@ export interface ApiCheckIn {
 export interface CheckInExtras {
   earlyCheckIn: { itemId: string; price: number } | null;
   lateCheckOut: { itemId: string; price: number } | null;
-  pets: { daily: { itemId: string; price: number }; once: { itemId: string; price: number; name: string }[] } | null;
+  pets: { daily: { itemId: string; price: number }; once: { itemId: string; price: number; name: string; perPet: boolean }[]; booked: number } | null;
   nights: number;
+  past: { early_check_in: boolean; late_check_out: boolean };
 }

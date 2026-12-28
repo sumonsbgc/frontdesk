@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CircleAlert, CircleCheck, FileText, IdCard, Loader2, RefreshCw, ScanLine, Upload, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import { runAction } from "@/lib/api/errors/runAction";
 import { cn } from "@/lib/utils";
 import {
   applyCheckInDocumentTypeAction,
@@ -48,7 +49,7 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
     polls.current = 0;
     const timer = window.setInterval(async () => {
       polls.current += 1;
-      const result = await refreshCheckInDocumentAction(code);
+      const result = await runAction(() => refreshCheckInDocumentAction(code));
       if (result.ok && result.data) setDocument(result.data);
       if (polls.current >= POLL_LIMIT || (result.ok && result.data?.reading !== "reading")) window.clearInterval(timer);
     }, POLL_MS);
@@ -76,10 +77,7 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
     const form = new FormData();
     form.append("file", file);
     form.append("document_type", answers.document_type);
-    const result = await uploadCheckInDocumentAction(code, form).catch(() => ({
-      ok: false as const,
-      message: "We couldn't reach the front desk. Check your connection and try again.",
-    }));
+    const result = await runAction(() => uploadCheckInDocumentAction(code, form));
     setUploading(false);
     if (inputRef.current) inputRef.current.value = "";
     if (result.ok) setDocument(result.data);
@@ -91,10 +89,11 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
 
   const useDetected = () =>
     startTransition(async () => {
-      if (!document?.detected_type) return;
-      const result = await applyCheckInDocumentTypeAction(code, document.id, document.detected_type);
+      const detected = document?.detected_type;
+      if (!detected) return;
+      const result = await runAction(() => applyCheckInDocumentTypeAction(code, document.id, detected));
       if (result.ok) {
-        update({ document_type: document.detected_type });
+        update({ document_type: detected });
         setDocument(result.data);
       } else setError(result.message);
     });
@@ -102,7 +101,7 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
   const remove = () =>
     startTransition(async () => {
       if (!document) return;
-      const result = await discardCheckInDocumentAction(code, document.id);
+      const result = await runAction(() => discardCheckInDocumentAction(code, document.id));
       if (result.ok) {
         setDocument(null);
         setPreview(null);
@@ -132,9 +131,9 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
                 disabled={uploading || (Boolean(document) && !replaceable)}
                 onClick={() => update({ document_type: option.value })}
                 className={cn(
-                  "flex h-12 cursor-pointer items-center gap-2.5 rounded-2xl border px-4 text-left text-[14px] font-semibold transition-colors disabled:cursor-default disabled:opacity-60",
+                  "flex h-12 cursor-pointer items-center gap-2.5 rounded-2xl px-4 text-left text-[14px] font-semibold transition-[box-shadow] disabled:cursor-default disabled:opacity-60",
                   "outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                  selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink",
+                  selected ? "bg-console text-ink shadow-key-pressed ring-2 ring-brand/70" : "key-surface text-ink shadow-key-sm hover:shadow-key",
                 )}
               >
                 <IdCard className="size-4 shrink-0" aria-hidden />
@@ -152,13 +151,13 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
       ) : null}
 
       {document && !rejected ? (
-        <div className="flex items-center gap-4 rounded-2xl border border-line p-3 sm:p-4">
-          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-paper">
+        <div className="flex items-center gap-4 rounded-2xl neu-well p-3 sm:p-4">
+          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl neu-well">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt="Your ID" className="size-full object-cover" />
             ) : (
-              <FileText className="size-6 text-stone" aria-hidden />
+              <FileText className="size-6 text-console-label" aria-hidden />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -166,7 +165,7 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
             <ReadingStatus document={document} />
           </div>
           {replaceable && document.review === "pending" ? (
-            <button type="button" onClick={remove} disabled={pending} aria-label="Remove this ID" className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-stone hover:bg-blush hover:text-brand disabled:cursor-default">
+            <button type="button" onClick={remove} disabled={pending} aria-label="Remove this ID" className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-console-label hover:bg-white/60 hover:text-brand disabled:cursor-default">
               {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <X className="size-4" aria-hidden />}
             </button>
           ) : null}
@@ -207,14 +206,14 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
           <label
             htmlFor="check-in-id-file"
             className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-              uploading || !answers.document_type ? "cursor-default border-line bg-paper text-mist" : "cursor-pointer border-line bg-white text-ink hover:border-ink",
-              errors.document && !document ? "border-brand" : null,
+              "flex flex-col items-center justify-center gap-2 rounded-[24px] px-4 py-8 text-center transition-[box-shadow]",
+              uploading || !answers.document_type ? "cursor-default neu-well text-mist" : "cursor-pointer neu-well text-ink hover:ring-2 hover:ring-brand/40",
+              errors.document && !document ? "ring-2 ring-brand" : null,
             )}
           >
             {uploading ? <Loader2 className="size-6 animate-spin" aria-hidden /> : <Upload className="size-6" aria-hidden />}
             <span className="text-[15px] font-semibold">{uploading ? "Uploading your ID" : document ? "Upload a different photo" : "Take or choose a photo"}</span>
-            <span className="text-[13px] text-stone">
+            <span className="text-[13px] text-console-label">
               {answers.document_type ? `JPG, PNG, WEBP, HEIC or PDF, up to ${maxMb} MB` : "Choose the type of ID first"}
             </span>
           </label>
@@ -243,7 +242,7 @@ function ReadingStatus({ document }: { document: CheckInDocument }) {
 
 function StatusLine({ icon: Icon, tone, spin, children }: { icon: typeof CircleCheck; tone: "done" | "error" | "plain"; spin?: boolean; children: React.ReactNode }) {
   return (
-    <p className={cn("mt-0.5 flex items-center gap-1.5 text-[13px]", tone === "done" ? "text-done" : tone === "error" ? "text-brand" : "text-stone")}>
+    <p className={cn("mt-0.5 flex items-center gap-1.5 text-[13px]", tone === "done" ? "text-done" : tone === "error" ? "text-brand" : "text-console-label")}>
       <Icon className={cn("size-3.5", spin ? "animate-spin" : null)} aria-hidden />
       {children}
     </p>
@@ -252,7 +251,7 @@ function StatusLine({ icon: Icon, tone, spin, children }: { icon: typeof CircleC
 
 function Notice({ tone, icon: Icon, children }: { tone: "warn" | "error"; icon: typeof CircleAlert; children: React.ReactNode }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cn("flex items-start gap-2.5 rounded-2xl px-4 py-3 text-[13.5px] leading-snug", tone === "error" ? "bg-blush text-brand-deep" : "bg-warn-soft text-warn")}>
+    <div role={tone === "error" ? "alert" : "status"} className={cn("flex items-start gap-2.5 rounded-2xl px-4 py-3 text-[13.5px] leading-snug", tone === "error" ? "neu-well text-brand-deep" : "neu-well text-warn")}>
       <Icon className="mt-px size-4 shrink-0" aria-hidden />
       <div className="flex flex-col">{children}</div>
     </div>

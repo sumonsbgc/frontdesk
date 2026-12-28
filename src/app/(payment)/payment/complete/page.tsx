@@ -1,11 +1,23 @@
 import { Suspense } from "react";
 import { PaymentComplete, PaymentCompleteSkeleton } from "@/modules/payment/PaymentComplete";
+import { recordId } from "@/modules/payment/services/outcome.service";
 
-export const metadata = { title: "Payment received" };
+export const metadata = { title: "Payment" };
 
 async function OutcomeFromParams({ searchParams }: PageProps<"/payment/complete">) {
-  const { pending, for: purpose } = await searchParams;
-  return <PaymentComplete balance={purpose === "balance"} waiting={pending === "1"} />;
+  const { pending, for: purpose, payment, order, redirect_status: redirectStatus } = await searchParams;
+
+  return (
+    <PaymentComplete
+      query={{
+        balance: purpose === "balance",
+        pending: pending === "1",
+        failed: redirectStatus === "failed",
+        paymentId: recordId(payment),
+        quoteId: recordId(order),
+      }}
+    />
+  );
 }
 
 export default function PaymentCompletePage(props: PageProps<"/payment/complete">) {

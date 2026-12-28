@@ -8,10 +8,10 @@ import { getMaintenance } from "./services/maintenance.service";
 import type { MaintenanceRequest } from "./types";
 
 const STATUS_TONE: Record<MaintenanceRequest["status"], string> = {
-  pending: "bg-blush text-brand-deep",
-  in_progress: "bg-paper text-ink",
-  resolved: "bg-done-soft text-done",
-  closed: "bg-paper text-stone",
+  pending: "neu-well text-brand-deep",
+  in_progress: "neu-well text-ink",
+  resolved: "neu-well text-done",
+  closed: "neu-well text-console-label",
 };
 
 function sentOn(iso: string, timeZone: string | null): string {
@@ -34,13 +34,13 @@ export async function Maintenance({ code }: { code: string }) {
       <header className="flex flex-col gap-1">
         <Link
           href={`/reservations/${encodeURIComponent(code)}`}
-          className="mb-1 inline-flex w-fit items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand"
+          className="mb-4 inline-flex w-fit items-center gap-1 rounded-full key-surface py-1.5 pr-4 pl-2 text-[13px] font-semibold text-ink-soft shadow-key-sm transition-[box-shadow,color] hover:text-brand active:shadow-well"
         >
           <ChevronLeft className="size-4" aria-hidden />
           Back to reservation
         </Link>
-        <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Maintenance</h1>
-        <p className="text-[14px] text-stone">
+        <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">Maintenance</h1>
+        <p className="text-[14px] text-console-label">
           {reservation.listing?.name ?? "Your stay"} · Confirmation code {reservation.confirmation_code}
         </p>
       </header>
@@ -49,24 +49,24 @@ export async function Maintenance({ code }: { code: string }) {
         {reservation.current ? (
           <MaintenanceForm code={code} types={overview.types} />
         ) : (
-          <p className="rounded-3xl border border-line bg-paper p-5 text-[14px] text-stone">
+          <p className="rounded-[28px] neu-well p-5 text-[14px] text-console-label">
             This stay has ended. Call us if you still need help.
           </p>
         )}
 
-        <section aria-labelledby="requests-heading" className="rounded-3xl border border-line bg-white p-5 sm:p-6">
+        <section aria-labelledby="requests-heading" className="rounded-[28px] neu-card p-5 sm:p-6">
           <h2 id="requests-heading" className="text-[17px] font-bold text-ink">
             Your requests
           </h2>
           {overview.results.length === 0 ? (
-            <p className="mt-2 text-[14px] text-stone">
+            <p className="mt-2 text-[14px] text-console-label">
               Nothing reported yet. Requests you send show here with their status.
             </p>
           ) : (
             <ul className="mt-3 flex flex-col divide-y divide-line">
               {overview.results.map((request) => (
                 <li key={request.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-paper text-stone">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full neu-well text-console-label">
                     <Wrench className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -81,7 +81,7 @@ export async function Maintenance({ code }: { code: string }) {
                         {request.status_label}
                       </span>
                     </div>
-                    <p className="text-[12.5px] text-stone">
+                    <p className="text-[12.5px] text-console-label">
                       {[
                         sentOn(request.created_at, timeZone),
                         ...request.types.map((type) => labels.get(type) ?? type),
@@ -104,10 +104,10 @@ export async function Maintenance({ code }: { code: string }) {
 export function MaintenanceSkeleton() {
   return (
     <Panel className="flex flex-col gap-5">
-      <div className="h-14 w-64 animate-pulse rounded-xl bg-paper" aria-hidden />
+      <div className="h-14 w-64 animate-pulse rounded-xl neu-well" aria-hidden />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-hidden>
-        <div className="h-[520px] animate-pulse rounded-3xl bg-paper" />
-        <div className="h-[220px] animate-pulse rounded-3xl bg-paper" />
+        <div className="h-[520px] animate-pulse rounded-3xl neu-well" />
+        <div className="h-[220px] animate-pulse rounded-3xl neu-well" />
       </div>
     </Panel>
   );

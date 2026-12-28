@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CheckIn, CheckInSkeleton } from "@/modules/check-in/CheckIn";
 
-export const metadata = { title: "Online check-in" };
+export const metadata = { title: "Check-in form" };
 
 type Props = PageProps<"/reservations/[confirmation_code]/check-in">;
 

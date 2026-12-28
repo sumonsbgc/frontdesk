@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import { runAction } from "@/lib/api/errors/runAction";
 import { downloadCheckInAgreementAction } from "../actions/check-in.actions";
 
 function saveFile(filename: string, base64: string) {
@@ -22,7 +23,7 @@ export function AgreementDownload({ code }: { code: string }) {
   const download = () =>
     startTransition(async () => {
       setError(null);
-      const result = await downloadCheckInAgreementAction(code);
+      const result = await runAction(() => downloadCheckInAgreementAction(code));
       if (result.ok) saveFile(result.data.filename, result.data.base64);
       else setError(result.message);
     });

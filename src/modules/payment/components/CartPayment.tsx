@@ -18,13 +18,13 @@ type CartPaymentProps = {
 export function CartPayment({ code, cart, addOns, nights, timeZone }: CartPaymentProps) {
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
-      <section aria-labelledby="pay-by-card" className="flex flex-col gap-5 rounded-3xl border border-line p-5 sm:p-7">
+      <section aria-labelledby="pay-by-card" className="flex flex-col gap-5 rounded-[28px] neu-well p-5 sm:p-7">
         <h2 id="pay-by-card" className="flex items-center gap-2 text-lg font-bold text-ink">
           <CreditCard className="size-5 text-brand" aria-hidden />
           Pay by card
         </h2>
         <CardPayment key={cart.id} code={code} amount={cart.totals.due_now} currency={cart.currency.toUpperCase()} />
-        <p className="text-[12.5px] text-stone">
+        <p className="text-[12.5px] text-console-label">
           Prices are held until {heldUntil(cart.expires_at, timeZone)}. Nothing is added to your stay until you pay.
         </p>
       </section>

@@ -25,7 +25,7 @@ export interface ApiReservationRow {
   listing: ApiListingBrief | null;
 }
 
-export type ChecklistKey = "check_in_form" | "balance" | "door_code";
+export type ChecklistKey = "check_in_form" | "protection" | "balance" | "door_code";
 export type ChecklistState = "todo" | "done" | "not_set";
 
 export interface ApiChecklistItem {
@@ -40,6 +40,8 @@ export interface ApiInvoiceItem {
   amount: number;
   is_tax: boolean;
   normal_type: string | null;
+  second_identifier: string | null;
+  add_on_item_id: string | null;
 }
 
 export interface ApiPayment {
@@ -201,6 +203,8 @@ export type DoorAccessHold =
   | "stay_over"
   | "pay_later_overdue"
   | "check_in_form"
+  | "protection_unpaid"
+  | "id_unreadable"
   | "id_rejected"
   | "id_review"
   | "name_check"

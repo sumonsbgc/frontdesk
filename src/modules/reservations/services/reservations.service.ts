@@ -2,12 +2,11 @@ import "server-only";
 
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { apiV1 } from "@/lib/api/Api";
-import { callApi } from "@/lib/api/callApi";
-import { callPmsApi } from "@/lib/api/callPmsApi";
-import { envelope } from "@/lib/api/envelope";
-import type { PmsEnvelope } from "@/lib/api/type";
-import { clientTokenHeaders } from "@/lib/auth/client-token";
+import { callApi } from "@/lib/http/callApi";
+import { callPmsApi } from "@/lib/http/callPmsApi";
+import { guestApi } from "@/lib/http/guestApi";
+import { pmsApi } from "@/lib/http/pmsApi";
+import type { PmsEnvelope } from "@/lib/http/types";
 import { getSelectedReservation } from "@/lib/auth/guest-session";
 import { checkInPath } from "@/lib/auth/paths";
 import type {
@@ -49,8 +48,9 @@ function guestPayment(payment: ApiPayment): ApiPayment {
 }
 
 const getCoveredBookings = cache(async (): Promise<ApiCoveredBooking[]> => {
-  const { data } = await envelope(
-    callApi("getCoveredBookings", () => apiV1.get<PmsEnvelope<{ reservations: ApiCoveredBooking[] }>>("frontdesk/me")),
+  const { data } = await callApi(
+    "getCoveredBookings",
+    guestApi.get<PmsEnvelope<{ reservations: ApiCoveredBooking[] }>>("frontdesk/me"),
   );
   return data.reservations;
 });
@@ -58,13 +58,9 @@ const getCoveredBookings = cache(async (): Promise<ApiCoveredBooking[]> => {
 async function fetchDocuments(ids: string[]): Promise<ApiReservationDocument[]> {
   const batches = await Promise.all(
     chunk(ids, IDS_PER_CALL).map(async (batch) => {
-      const query = batch.map((id) => `reservationIds[]=${encodeURIComponent(id)}`).join("&");
-      const { data } = await envelope(
-        callPmsApi("getReservations", async () =>
-          apiV1.get<PmsEnvelope<ApiReservationDocument[]>>(`reservations?${query}`, {
-            headers: await clientTokenHeaders(),
-          }),
-        ),
+      const { data } = await callPmsApi(
+        "getReservations",
+        pmsApi.get<PmsEnvelope<ApiReservationDocument[]>>("reservations", { params: { reservationIds: batch } }),
       );
       return data;
     }),
@@ -73,19 +69,17 @@ async function fetchDocuments(ids: string[]): Promise<ApiReservationDocument[]> 
 }
 
 async function fetchPayments(reservationId: string): Promise<ApiPayment[]> {
-  const { data } = await envelope(
-    callPmsApi("getPayments", async () =>
-      apiV1.get<PmsEnvelope<ApiReservationPayments>>(`reservations/${encodeURIComponent(reservationId)}/payments`, {
-        headers: await clientTokenHeaders(),
-      }),
-    ),
+  const { data } = await callPmsApi(
+    "getPayments",
+    pmsApi.get<PmsEnvelope<ApiReservationPayments>>(`reservations/${encodeURIComponent(reservationId)}/payments`),
   );
   return data.payments.map(guestPayment);
 }
 
 async function fetchArrival(code: string): Promise<ApiArrival> {
-  const { data } = await envelope(
-    callApi("getArrival", () => apiV1.get<PmsEnvelope<ApiArrival>>(`frontdesk/arrival/${encodeURIComponent(code)}`)),
+  const { data } = await callApi(
+    "getArrival",
+    guestApi.get<PmsEnvelope<ApiArrival>>(`frontdesk/arrival/${encodeURIComponent(code)}`),
   );
   return data;
 }

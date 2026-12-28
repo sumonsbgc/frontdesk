@@ -124,8 +124,14 @@ export async function signOut(): Promise<void> {
   redirect(SIGN_IN_PATH);
 }
 
-function signInForLink(code: string): string {
-  return `${SIGN_IN_PATH}?${new URLSearchParams({ code, notice: "link-closed" }).toString()}`;
+const CLOSED_LINK_CODES = new Set<ErrorCode>([ErrorCode.NOT_FOUND, ErrorCode.VALIDATION_FAILED]);
+
+function isClosedLink(error: unknown): boolean {
+  return error instanceof AppError && CLOSED_LINK_CODES.has(error.code);
+}
+
+function signInForLink(code: string, notice: "link-closed" | "unavailable"): string {
+  return `${SIGN_IN_PATH}?${new URLSearchParams({ confirmation_code: code, notice }).toString()}`;
 }
 
 function sessionCovers(session: GuestSession | null, code: string): boolean {
@@ -144,10 +150,11 @@ export async function openCheckInLink(code: string): Promise<void> {
   let destination: string;
   try {
     destination = await openBooking(code);
-  } catch {
+  } catch (error) {
+    if (!isClosedLink(error)) redirect(signInForLink(code, "unavailable"));
     await signOutPrevious();
     await endGuestSession();
-    destination = signInForLink(code);
+    destination = signInForLink(code, "link-closed");
   }
   redirect(destination);
 }

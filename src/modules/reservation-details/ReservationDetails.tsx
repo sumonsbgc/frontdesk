@@ -28,13 +28,13 @@ export async function ReservationDetails({ code }: { code: string }) {
       <header>
         <Link
           href="/reservations"
-          className="mb-1 inline-flex items-center gap-1 text-[13px] font-semibold text-stone hover:text-brand"
+          className="mb-4 inline-flex w-fit items-center gap-1 rounded-full key-surface py-1.5 pr-4 pl-2 text-[13px] font-semibold text-ink-soft shadow-key-sm transition-[box-shadow,color] hover:text-brand active:shadow-well"
         >
           <ChevronLeft className="size-4" aria-hidden />
           Back to front desk
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-ink sm:text-[30px]">Reservation details</h1>
+          <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">Reservation details</h1>
           {reservation.current ? (
             <Button asChild variant="secondary" size="md">
               <Link href={`/reservations/${encodeURIComponent(reservation.confirmation_code)}/maintenance`}>
@@ -91,15 +91,15 @@ export async function ReservationDetails({ code }: { code: string }) {
 export function ReservationDetailsSkeleton() {
   return (
     <Panel className="flex flex-col gap-5 sm:gap-6">
-      <div className="h-14 w-64 animate-pulse rounded-xl bg-paper" aria-hidden />
+      <div className="h-14 w-64 animate-pulse rounded-xl neu-well" aria-hidden />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,460px)_minmax(0,1fr)]" aria-hidden>
         <div className="aspect-[1.586/1] w-full max-w-[460px] animate-pulse rounded-[22px] bg-ink/80" />
-        <div className="h-[260px] animate-pulse rounded-3xl bg-paper" />
+        <div className="h-[260px] animate-pulse rounded-3xl neu-well" />
       </div>
-      <div className="h-[120px] animate-pulse rounded-3xl bg-paper" aria-hidden />
+      <div className="h-[120px] animate-pulse rounded-3xl neu-well" aria-hidden />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]" aria-hidden>
-        <div className="h-[420px] animate-pulse rounded-3xl bg-paper" />
-        <div className="h-[380px] animate-pulse rounded-3xl bg-paper" />
+        <div className="h-[420px] animate-pulse rounded-3xl neu-well" />
+        <div className="h-[380px] animate-pulse rounded-3xl neu-well" />
       </div>
     </Panel>
   );

@@ -59,11 +59,11 @@ export function BookingSection({ reservation }: { reservation: ApiReservation })
 
 function PartyGroup({ icon, title, empty, items }: { icon: ReactNode; title: string; empty: string; items: ReactNode[] }) {
   return (
-    <div className="flex flex-col gap-2 rounded-2xl bg-paper/70 p-4">
+    <div className="flex flex-col gap-2 rounded-2xl neu-well p-4">
       <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">
         {icon}
         {title}
-        <span className="ml-auto text-[12.5px] font-medium text-stone tabular-nums">{items.length}</span>
+        <span className="ml-auto text-[12.5px] font-medium text-console-label tabular-nums">{items.length}</span>
       </p>
       {items.length > 0 ? (
         <ul className="flex flex-col gap-1.5 text-[14px] text-ink">
@@ -74,7 +74,7 @@ function PartyGroup({ icon, title, empty, items }: { icon: ReactNode; title: str
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-stone">{empty}</p>
+        <p className="text-[13px] text-console-label">{empty}</p>
       )}
     </div>
   );
@@ -87,25 +87,25 @@ export function PartySection({ reservation }: { reservation: ApiReservation }) {
     <InfoSection id="party-heading" title="Who's coming">
       <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
         <PartyGroup
-          icon={<UserRound className="size-4 text-stone" aria-hidden />}
+          icon={<UserRound className="size-4 text-console-label" aria-hidden />}
           title="Other guests"
           empty="No other guests named"
           items={additional_guests.map((name) => <span key={name}>{name}</span>)}
         />
         <PartyGroup
-          icon={<PawPrint className="size-4 text-stone" aria-hidden />}
+          icon={<PawPrint className="size-4 text-console-label" aria-hidden />}
           title="Pets"
           empty="No pets"
           items={pets.map((pet, index) => <span key={`${pet}-${index}`}>{pet}</span>)}
         />
         <PartyGroup
-          icon={<CarFront className="size-4 text-stone" aria-hidden />}
+          icon={<CarFront className="size-4 text-console-label" aria-hidden />}
           title="Vehicles"
           empty="No vehicles"
           items={vehicles.map((vehicle, index) => (
             <span key={`${vehicle.name}-${index}`} className="flex w-full items-baseline justify-between gap-3">
               <span>{vehicle.name}</span>
-              {vehicle.plate ? <span className="font-mono text-[12.5px] tracking-[0.08em] text-stone">{vehicle.plate}</span> : null}
+              {vehicle.plate ? <span className="font-mono text-[12.5px] tracking-[0.08em] text-console-label">{vehicle.plate}</span> : null}
             </span>
           ))}
         />

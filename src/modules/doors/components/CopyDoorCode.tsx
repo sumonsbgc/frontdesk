@@ -21,7 +21,7 @@ export function CopyDoorCode({ code }: { code: string }) {
       type="button"
       onClick={copy}
       aria-label={copied ? "Code copied" : "Copy code"}
-      className="flex size-9 shrink-0 items-center justify-center rounded-full text-stone transition-colors hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+      className="flex size-9 shrink-0 items-center justify-center rounded-full text-console-label transition-colors hover:bg-white/60 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
     >
       {copied ? <Check className="size-4 text-done" aria-hidden /> : <Copy className="size-4" aria-hidden />}
     </button>

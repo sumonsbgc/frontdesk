@@ -22,9 +22,9 @@ export default function SignInPage({ searchParams }: PageProps<"/">) {
           <strong className="font-bold">with</strong> Metro Front Desk
         </>
       }
-      lead="Check in online, add extras to your stay and pay any balance before you arrive."
+      lead="Complete your check-in form, add extras to your stay and pay any balance before you arrive."
     >
-      <Suspense fallback={<div className="h-[260px] rounded-3xl bg-white/60" />}>
+      <Suspense fallback={<div className="h-[260px] rounded-[28px] neu-well" />}>
         <SignInFromQuery searchParams={searchParams} />
       </Suspense>
     </AuthShell>

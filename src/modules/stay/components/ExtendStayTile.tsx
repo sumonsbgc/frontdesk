@@ -5,6 +5,8 @@ import Link from "next/link";
 import { DateRangePicker, fromDayKey, toDayKey, useBreakpoint, type DateRangePickerRef, type DateRangePickerValue } from "aark-datepicker";
 import { ArrowRight, CalendarPlus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import type { ActionResult } from "@/lib/api/errors/AppError";
+import { runAction } from "@/lib/api/errors/runAction";
 import { OVERVIEW_PATH } from "@/lib/auth/constants";
 import { formatMoney, pluralize } from "@/lib/utils";
 import { extendStay, removeExtension } from "@/modules/cart/actions/cart.actions";
@@ -31,6 +33,7 @@ const REFRESH_AFTER_MS = 30_000;
 
 const CLOSED_COPY: Record<NonNullable<ExtensionWindow["reason"]>, string> = {
   over: "This stay can no longer be extended here. Call the front desk if you need more time.",
+  channel: "You booked through a booking site, so our team extends this stay for you. Call the front desk to add nights.",
   booked: "The next night is already booked, so this stay can't be extended. Call the front desk if you need help.",
 };
 
@@ -85,10 +88,10 @@ export function ExtendStayTile({ code, window, inCart, autoOpen, className, chil
 
   const choose = (next: DateRangePickerValue) => pick(next.checkOut ? toDayKey(next.checkOut, timeZone) : null);
 
-  const run = (action: () => Promise<{ ok: boolean; message?: string }>) =>
+  const run = (action: () => Promise<ActionResult<unknown>>) =>
     startTransition(async () => {
-      const result = await action();
-      setError(result.ok ? null : (result.message ?? "That did not work. Try again."));
+      const result = await runAction(action);
+      setError(result.ok ? null : result.message);
     });
 
   const nights = picked ? nightsBetween(window.from, picked) : 0;
@@ -99,23 +102,23 @@ export function ExtendStayTile({ code, window, inCart, autoOpen, className, chil
     <div className="flex flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
       <div className="min-w-0 text-start">
         {closed && window.reason ? (
-          <p className="text-[14px] text-stone">{CLOSED_COPY[window.reason]}</p>
+          <p className="text-[14px] text-console-label">{CLOSED_COPY[window.reason]}</p>
         ) : inCart && !changed ? (
           <>
             <p className="font-semibold text-ink">In your cart: {pluralize(inCart.nights, "extra night", "extra nights")}</p>
-            <p className="text-[13.5px] text-stone">
+            <p className="text-[13.5px] text-console-label">
               Check out {longDate(inCart.checkOut)} · {formatMoney(inCart.amount, window.currency)} before tax
             </p>
           </>
         ) : picked ? (
           <>
             <p className="font-semibold text-ink">{pluralize(nights, "extra night", "extra nights")}</p>
-            <p className="text-[13.5px] text-stone">New check-out {longDate(picked)}</p>
+            <p className="text-[13.5px] text-console-label">New check-out {longDate(picked)}</p>
           </>
         ) : (
           <>
             <p className="font-semibold text-ink">You check out on {longDate(window.from)}</p>
-            <p className="text-[13.5px] text-stone">Pick a day or choose how much longer to stay.</p>
+            <p className="text-[13.5px] text-console-label">Pick a day or choose how much longer to stay.</p>
           </>
         )}
         {error ? (

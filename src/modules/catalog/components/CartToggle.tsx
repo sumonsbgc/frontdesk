@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Loader2, ShoppingCart, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import { runAction } from "@/lib/api/errors/runAction";
 import { addToCart, removeFromCart } from "@/modules/cart/actions/cart.actions";
 import type { CartLine } from "@/modules/cart/types";
 
@@ -18,14 +19,14 @@ export function CartToggle({ code, lines, inCart, addLabel = "Add to cart", size
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
+  const toggle = () => {
+    const itemIds = lines.map((line) => line.itemId);
+    return inCart ? removeFromCart(code, itemIds) : addToCart(code, lines);
+  };
+
   const run = () =>
     startTransition(async () => {
-      const result = inCart
-        ? await removeFromCart(
-            code,
-            lines.map((line) => line.itemId),
-          )
-        : await addToCart(code, lines);
+      const result = await runAction(toggle);
       setError(result.ok ? null : result.message);
     });
 

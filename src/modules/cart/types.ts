@@ -22,6 +22,15 @@ export interface ApiQuoteStay {
   amount: number;
 }
 
+export interface ApiQuoteStayItem {
+  add_on_item_id: string | null;
+  title: string;
+  second_identifier: string | null;
+  quantity_added: number;
+  unit_amount: number;
+  amount: number;
+}
+
 export interface ApiChargeQuote {
   id: string;
   reservation_id: string;
@@ -31,6 +40,7 @@ export interface ApiChargeQuote {
   items: ApiQuoteItem[];
   taxes: ApiQuoteTax[];
   accommodation: ApiQuoteStay | null;
+  stay_items?: ApiQuoteStayItem[];
   totals: {
     sub_total: number;
     total_tax: number;

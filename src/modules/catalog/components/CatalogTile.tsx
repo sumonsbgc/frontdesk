@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import type { CSSProperties } from "react";
 import { cn, formatMoney } from "@/lib/utils";
-import { CHECK_IN_SLUGS, EXTEND_STAY_SLUG, sellableItems, unitPrice, type TileTarget } from "../addons";
+import { CHECK_IN_SLUGS, EXTEND_STAY_SLUG, isPerPet, sellableItems, unitPrice, type TileTarget } from "../addons";
 import { ExtendStayTile, type ExtensionInCart } from "@/modules/stay/components/ExtendStayTile";
 import type { ExtensionWindow } from "@/modules/stay/types";
 import type { ApiAddOn } from "../types";
@@ -11,64 +11,87 @@ import { DoorHoldDialog } from "@/modules/doors/components/DoorHoldDialog";
 import { PayLaterTile } from "./PayLaterTile";
 import { SupportTile } from "./SupportTile";
 
-const TILE_SHADOW =
-  "shadow-[inset_0_4px_4px_0_rgb(208_208_208/0.10),5px_5px_4px_0_rgb(174_174_192/0.10),-5px_-5px_8px_0_#fff]";
+const KEY_BASE =
+  "group relative flex h-full w-full flex-col items-center justify-start rounded-[28px] px-3 pt-7 pb-6 text-center sm:px-4 sm:pt-9 sm:pb-8";
 
-const TILE_BASE =
-  "relative flex h-full flex-col items-center justify-center rounded-2xl border border-[#e0e0e0] bg-white px-3 py-6 text-center sm:py-9";
+const KEY_MOTION = "transition-[box-shadow,transform] duration-200 ease-out active:scale-[0.985] active:shadow-key-pressed";
 
-const TILE_INTERACTIVE =
-  "transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+const KEY_RAISED = cn(KEY_MOTION, "key-surface shadow-key hover:shadow-key-lift");
 
-type Status = { text: string; tone: "price" | "done" | "plain" };
+const KEY_PRESSED = cn(KEY_MOTION, "bg-console shadow-key-pressed");
+
+type Pilot = "off" | "cart" | "booked";
+
+type Status = { text: string; tone: "price" | "label" };
 
 const ACTION_COPY: Record<string, string> = {
-  "reservation-details": "View your booking",
-  "call-support": "Call the frontdesk",
-  "text-support": "Send us a text",
-  "door-code": "After check-in steps",
-  "maintenance-request": "Report an issue",
+  "reservation-details": "Your stay, at a glance",
+  "call-support": "Speak with our team",
+  "text-support": "A message away",
+  "door-code": "Your private entry code",
+  "maintenance-request": "We'll take care of it",
 };
 
-function statusOf(addOn: ApiAddOn, inCart: boolean, payLater: PayLaterProps | null): Status {
-  if (inCart) return { text: "In your cart", tone: "done" };
+const FEE_COPY: Record<string, string> = {
+  early_check_in: "Settle in sooner",
+  late_check_out: "Linger a little longer",
+};
+
+function statusOf(addOn: ApiAddOn, inCart: boolean, payLater: PayLaterProps | null, onBooking: boolean): Status {
+  if (inCart) return { text: "In your cart", tone: "label" };
+  if (onBooking) return { text: "On your booking", tone: "label" };
   if (payLater) {
     const plan = payLater.plan;
     if (plan && plan.status === "active" && plan.remaining > 0) return { text: `${formatMoney(plan.remaining, plan.currency.toUpperCase())} ${plan.overdue ? "overdue" : "to pay"}`, tone: "price" };
-    if (plan) return { text: "Paid", tone: "done" };
-    return payLater.offer.state === "available" ? { text: "Night due at check-out", tone: "price" } : { text: "Not available now", tone: "plain" };
+    if (plan) return { text: "Paid", tone: "label" };
+    return payLater.offer.state === "available" ? { text: "Night due at check-out", tone: "label" } : { text: "Not available now", tone: "label" };
   }
-  if (CHECK_IN_SLUGS.has(addOn.slug)) return { text: "Part of check-in", tone: "plain" };
-  if (addOn.slug === EXTEND_STAY_SLUG) return { text: "Priced by night", tone: "price" };
+  if (CHECK_IN_SLUGS.has(addOn.slug)) return { text: "Part of check-in", tone: "label" };
+  if (addOn.slug === EXTEND_STAY_SLUG) return { text: "Stay a little longer", tone: "label" };
 
-  const prices = sellableItems(addOn).map(unitPrice).filter((price) => price > 0);
-  if (prices.length === 0) return { text: ACTION_COPY[addOn.slug] ?? "", tone: "plain" };
-  return { text: `${prices.length > 1 ? "From " : ""}${formatMoney(Math.min(...prices))}`, tone: "price" };
+  const items = sellableItems(addOn);
+  const prices = items.map(unitPrice).filter((price) => price > 0);
+  if (prices.length === 0) return { text: ACTION_COPY[addOn.slug] ?? "", tone: "label" };
+
+  const perPet = items.find(isPerPet);
+  if (perPet) return { text: `Bring a companion · ${formatMoney(unitPrice(perPet))} a night`, tone: "label" };
+
+  const price = `${prices.length > 1 ? "from " : ""}${formatMoney(Math.min(...prices))}`;
+  const lead = items.map((item) => FEE_COPY[item.feeType]).find(Boolean);
+  return { text: lead ? `${lead} · ${price}` : price, tone: lead ? "label" : "price" };
 }
 
-function TileBody({ addOn, inCart, payLater, statusText = null }: { addOn: ApiAddOn; inCart: boolean; payLater: PayLaterProps | null; statusText?: string | null }) {
-  const status = statusText ? { text: statusText, tone: "plain" as const } : statusOf(addOn, inCart, payLater);
+function PilotLight({ pilot }: { pilot: Pilot }) {
+  if (pilot === "off") return null;
 
   return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute top-3.5 right-3.5 size-2 rounded-full transition-[background-color,box-shadow] duration-300 sm:top-4 sm:right-4 sm:size-2.5",
+        pilot === "cart" && "bg-brand shadow-pilot-red",
+        pilot === "booked" && "bg-done shadow-pilot-green",
+      )}
+    />
+  );
+}
+
+function TileBody({ addOn, pilot, status }: { addOn: ApiAddOn; pilot: Pilot; status: Status }) {
+  return (
     <>
-      {inCart ? (
-        <span className="absolute top-3 right-3 flex size-6 items-center justify-center rounded-full bg-brand text-white" aria-hidden>
-          <ShoppingBag className="size-3.5" strokeWidth={2.5} />
+      <PilotLight pilot={pilot} />
+      <span className="mb-4 flex size-[72px] shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffffff_0%,var(--color-console)_68%)] shadow-well sm:mb-5 sm:size-[88px] lg:size-[100px]">
+        <span className="relative block size-10 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.06] group-focus-visible:-translate-y-1 sm:size-12 lg:size-14">
+          {addOn.imageUrl ? <Image src={addOn.imageUrl} alt="" fill sizes="(min-width: 1024px) 56px, 48px" className="object-contain" /> : null}
         </span>
-      ) : null}
-      <span className="relative mb-3 block size-12 sm:size-16 lg:size-[78px]">
-        {addOn.imageUrl ? (
-          <Image src={addOn.imageUrl} alt="" fill sizes="(min-width: 1024px) 78px, 64px" className="object-contain" />
-        ) : null}
       </span>
-      <span className="text-[13px] leading-tight font-bold text-ink sm:text-base">{addOn.name}</span>
+      <span className="font-display text-[13.5px] leading-tight font-bold tracking-[-0.01em] text-balance text-ink sm:text-[15.5px]">{addOn.name}</span>
       {status.text ? (
         <span
           className={cn(
-            "mt-1.5 text-[12px] font-semibold sm:text-[13px]",
-            status.tone === "price" && "text-brand",
-            status.tone === "done" && "text-done",
-            status.tone === "plain" && "text-stone",
+            "mt-1.5 text-[13px] leading-snug text-balance sm:text-[14px]",
+            status.tone === "price" && "font-semibold text-ink tabular-nums",
+            status.tone === "label" && "text-console-label",
           )}
         >
           {status.text}
@@ -82,50 +105,56 @@ type ExtendProps = { code: string; window: ExtensionWindow; inCart: ExtensionInC
 
 type PayLaterProps = { code: string; imageUrl: string | null; offer: ApiPayLaterOffer; plan: ApiPayLaterPlan | null; inCart: boolean; cartHasOtherItems: boolean };
 
-type CatalogTileProps = { addOn: ApiAddOn; inCart: boolean; target: TileTarget; extend?: ExtendProps | null; payLater?: PayLaterProps | null };
+type CatalogTileProps = {
+  addOn: ApiAddOn;
+  inCart: boolean;
+  onBooking?: boolean;
+  order?: number;
+  target: TileTarget;
+  extend?: ExtendProps | null;
+  payLater?: PayLaterProps | null;
+};
 
-export function CatalogTile({ addOn, inCart, target, extend, payLater = null }: CatalogTileProps) {
-  const body = (
-    <TileBody addOn={addOn} inCart={inCart} payLater={target.kind === "pay_later" ? payLater : null} statusText={target.kind === "door" ? target.status : null} />
-  );
-  const interactive = cn(TILE_BASE, TILE_SHADOW, TILE_INTERACTIVE, "w-full");
+export function CatalogTile({ addOn, inCart, onBooking = false, order = 0, target, extend, payLater = null }: CatalogTileProps) {
+  const pilot: Pilot = inCart ? "cart" : onBooking ? "booked" : "off";
+  const status: Status =
+    target.kind === "door" ? { text: target.status, tone: "label" } : statusOf(addOn, inCart, target.kind === "pay_later" ? payLater : null, onBooking);
+  const body = <TileBody addOn={addOn} pilot={pilot} status={status} />;
+  const key = cn(KEY_BASE, pilot === "off" ? KEY_RAISED : KEY_PRESSED);
+  const rise: CSSProperties = { animationDelay: `${Math.min(order, 12) * 45}ms` };
 
   return (
-    <li className="h-full">
+    <li className="h-full animate-rise" style={rise}>
       {target.kind === "extend" && extend ? (
-        <ExtendStayTile {...extend} className={interactive}>
+        <ExtendStayTile {...extend} className={key}>
           {body}
         </ExtendStayTile>
       ) : target.kind === "pay_later" && payLater ? (
-        <PayLaterTile {...payLater} className={interactive}>
+        <PayLaterTile {...payLater} className={key}>
           {body}
         </PayLaterTile>
       ) : target.kind === "support" ? (
-        <SupportTile channel={target.channel} phone={target.phone} code={target.code} className={interactive}>
+        <SupportTile channel={target.channel} phone={target.phone} code={target.code} className={key}>
           {body}
         </SupportTile>
       ) : target.kind === "door" && target.hold ? (
-        <DoorHoldDialog hold={target.hold} className={interactive}>
+        <DoorHoldDialog hold={target.hold} className={key}>
           {body}
         </DoorHoldDialog>
-      ) : target.kind === "door" ? (
-        <Link href={target.href} className={cn(TILE_BASE, TILE_SHADOW, TILE_INTERACTIVE)}>
+      ) : target.kind === "door" || target.kind === "link" ? (
+        <Link href={target.href} className={key}>
           {body}
         </Link>
       ) : target.kind === "details" ? (
-        <Link href={target.href} scroll={false} className={cn(TILE_BASE, TILE_SHADOW, TILE_INTERACTIVE)}>
-          {body}
-        </Link>
-      ) : target.kind === "link" ? (
-        <Link href={target.href} className={cn(TILE_BASE, TILE_SHADOW, TILE_INTERACTIVE)}>
+        <Link href={target.href} scroll={false} className={key}>
           {body}
         </Link>
       ) : target.kind === "external" ? (
-        <a href={target.href} className={cn(TILE_BASE, TILE_SHADOW, TILE_INTERACTIVE)}>
+        <a href={target.href} className={key}>
           {body}
         </a>
       ) : (
-        <div className={cn(TILE_BASE, TILE_SHADOW)}>{body}</div>
+        <div className={cn(KEY_BASE, "key-surface shadow-key")}>{body}</div>
       )}
     </li>
   );

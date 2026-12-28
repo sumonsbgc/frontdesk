@@ -19,8 +19,8 @@ export const buttonVariants = cva(
       variant: {
         primary: "bg-brand text-white shadow-capsule hover:bg-brand-deep hover:shadow-capsule-hover",
         secondary:
-          "bg-white text-ink shadow-capsule-line before:hidden hover:bg-blush hover:text-brand hover:shadow-capsule-line-hover",
-        ghost: "bg-transparent text-brand before:hidden hover:bg-blush",
+          "key-surface text-ink shadow-key-sm before:hidden hover:text-brand hover:shadow-key active:shadow-key-pressed",
+        ghost: "bg-transparent text-brand before:hidden hover:bg-white/60",
       },
       size: {
         sm: "h-9 px-4 text-[13.5px] [&_svg]:size-4",

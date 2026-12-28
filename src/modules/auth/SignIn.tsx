@@ -17,6 +17,7 @@ const NOTICES: Record<string, string> = {
   expired: "You were signed out. Sign in again to continue.",
   "link-closed":
     "We could not find a current booking with that confirmation code. Check the confirmation code or sign in with your email.",
+  unavailable: "We couldn't open your check-in form just now. Try again in a moment.",
 };
 
 type SignInProps = {
@@ -35,7 +36,7 @@ export function SignIn({ next, presetCode, notice }: SignInProps) {
       <div
         role="tablist"
         aria-label="How to find your booking"
-        className="grid grid-cols-2 rounded-full bg-white p-1 shadow-capsule-line"
+        className="grid grid-cols-2 rounded-full neu-well p-1.5"
       >
         {WAYS.map((option) => (
           <button
@@ -47,8 +48,8 @@ export function SignIn({ next, presetCode, notice }: SignInProps) {
             aria-controls={`panel-${option.value}`}
             onClick={() => setWay(option.value)}
             className={cn(
-              "h-10 rounded-full text-[13.5px] font-semibold transition-colors",
-              way === option.value ? "bg-ink text-white" : "text-stone hover:text-ink",
+              "h-10 rounded-full text-[13.5px] font-semibold transition-[box-shadow,color]",
+              way === option.value ? "key-surface text-ink shadow-key-sm" : "text-console-label hover:text-ink",
             )}
           >
             {option.label}

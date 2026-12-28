@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/frontdesk/Button";
 import { FormNotice } from "@/components/frontdesk/FormNotice";
+import { runAction } from "@/lib/api/errors/runAction";
 import { cn } from "@/lib/utils";
 import { resendSignInCode, startOver, submitSignInCode, type CodeFormState } from "../actions/auth.actions";
 
@@ -13,7 +14,7 @@ export function CodeEntry({ next, sentTo }: { next: string | null; sentTo: strin
   const [state, submit, verifying] = useActionState<CodeFormState, FormData>(submitSignInCode, null);
   const [code, setCode] = useState("");
   const [cooldown, setCooldown] = useState(RESEND_AFTER_SECONDS);
-  const [resent, setResent] = useState<string | null>(null);
+  const [resent, setResent] = useState<{ tone: "error" | "info"; text: string } | null>(null);
   const [resending, startResend] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -34,12 +35,14 @@ export function CodeEntry({ next, sentTo }: { next: string | null; sentTo: strin
   function resend() {
     setResent(null);
     startResend(async () => {
-      const result = await resendSignInCode();
-      setResent(result.ok ? `A new code is on its way to ${sentTo}.` : result.message);
-      if (result.ok) {
-        setCode("");
-        setCooldown(RESEND_AFTER_SECONDS);
+      const result = await runAction(resendSignInCode);
+      if (!result.ok) {
+        setResent({ tone: "error", text: result.message });
+        return;
       }
+      setResent({ tone: "info", text: `A new code is on its way to ${sentTo}.` });
+      setCode("");
+      setCooldown(RESEND_AFTER_SECONDS);
     });
   }
 
@@ -73,8 +76,8 @@ export function CodeEntry({ next, sentTo }: { next: string | null; sentTo: strin
                 <div
                   key={index}
                   className={cn(
-                    "flex h-14 items-center justify-center rounded-2xl border bg-white font-display text-[24px] tabular-nums transition-[border-color,box-shadow]",
-                    failure ? "border-brand" : active ? "border-ink shadow-[0_0_0_4px_rgb(23_23_37/0.06)]" : "border-line",
+                    "flex h-14 items-center justify-center rounded-2xl neu-well font-display text-[24px] tabular-nums transition-[box-shadow]",
+                    failure ? "ring-2 ring-brand" : active ? "ring-2 ring-brand/50" : null,
                   )}
                 >
                   {digit ?? (active ? <span className="h-6 w-px animate-pulse bg-ink" /> : null)}
@@ -84,15 +87,15 @@ export function CodeEntry({ next, sentTo }: { next: string | null; sentTo: strin
           </div>
         </div>
         {failure ? (
-          <p id="code-error">
+          <div id="code-error">
             <FormNotice tone="error">{failure}</FormNotice>
-          </p>
+          </div>
         ) : null}
         <Button type="submit" size="lg" className="w-full" disabled={verifying || code.length !== CODE_LENGTH}>
           {verifying ? "Checking code…" : "Sign in"}
         </Button>
       </form>
-      {resent ? <FormNotice tone="info">{resent}</FormNotice> : null}
+      {resent ? <FormNotice tone={resent.tone}>{resent.text}</FormNotice> : null}
       <div className="flex flex-wrap items-center justify-between gap-3 text-[13.5px]">
         <button
           type="button"
@@ -103,7 +106,7 @@ export function CodeEntry({ next, sentTo }: { next: string | null; sentTo: strin
           {resending ? "Sending…" : cooldown > 0 ? `Send a new code in ${cooldown}s` : "Send a new code"}
         </button>
         <form action={startOver}>
-          <button type="submit" className="font-semibold text-stone hover:text-ink">
+          <button type="submit" className="font-semibold text-console-label hover:text-ink">
             Use a different email or code
           </button>
         </form>

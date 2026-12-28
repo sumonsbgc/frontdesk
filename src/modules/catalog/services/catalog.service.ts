@@ -1,11 +1,9 @@
 import "server-only";
 
 import { cache } from "react";
-import { apiV1 } from "@/lib/api/Api";
-import { callPmsApi } from "@/lib/api/callPmsApi";
-import { envelope } from "@/lib/api/envelope";
-import { clientTokenHeaders } from "@/lib/auth/client-token";
-import type { PmsEnvelope } from "@/lib/api/type";
+import { callPmsApi } from "@/lib/http/callPmsApi";
+import { pmsApi } from "@/lib/http/pmsApi";
+import type { PmsEnvelope } from "@/lib/http/types";
 import { serverConfig } from "@/lib/config/config";
 import type { ApiAddOn, ApiInvoiceItemOptions } from "../types";
 
@@ -15,10 +13,9 @@ function absolute(path: string | null): string | null {
 }
 
 export const getAddOns = cache(async (): Promise<ApiAddOn[]> => {
-  const { data } = await envelope(
-    callPmsApi("getAddOns", async () =>
-      apiV1.get<PmsEnvelope<ApiInvoiceItemOptions>>("invoice-items/options", { headers: await clientTokenHeaders() }),
-    ),
+  const { data } = await callPmsApi(
+    "getAddOns",
+    pmsApi.get<PmsEnvelope<ApiInvoiceItemOptions>>("invoice-items/options"),
   );
   return data.addOns.map((addOn) => ({
     ...addOn,
