@@ -1,8 +1,8 @@
 import "server-only";
 
-import { callPmsApi } from "@/lib/http/callPmsApi";
-import { pmsApi } from "@/lib/http/pmsApi";
-import type { PmsEnvelope } from "@/lib/http/types";
+import { callPmsApi } from "@/lib/api/callPmsApi";
+import { pmsApi } from "@/lib/api/pmsApi";
+import type { PmsEnvelope } from "@/lib/api/types";
 import type { ApiReservation } from "@/modules/reservations/types";
 import type { ExtensionWindow } from "../types";
 

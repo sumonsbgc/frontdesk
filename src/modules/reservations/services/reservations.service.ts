@@ -2,11 +2,11 @@ import "server-only";
 
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { callApi } from "@/lib/http/callApi";
-import { callPmsApi } from "@/lib/http/callPmsApi";
-import { guestApi } from "@/lib/http/guestApi";
-import { pmsApi } from "@/lib/http/pmsApi";
-import type { PmsEnvelope } from "@/lib/http/types";
+import { callApi } from "@/lib/api/callApi";
+import { callPmsApi } from "@/lib/api/callPmsApi";
+import { guestApi } from "@/lib/api/guestApi";
+import { pmsApi } from "@/lib/api/pmsApi";
+import type { PmsEnvelope } from "@/lib/api/types";
 import { getSelectedReservation } from "@/lib/auth/guest-session";
 import { checkInPath } from "@/lib/auth/paths";
 import type {

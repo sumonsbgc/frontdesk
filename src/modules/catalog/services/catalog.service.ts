@@ -1,9 +1,9 @@
 import "server-only";
 
 import { cache } from "react";
-import { callPmsApi } from "@/lib/http/callPmsApi";
-import { pmsApi } from "@/lib/http/pmsApi";
-import type { PmsEnvelope } from "@/lib/http/types";
+import { callPmsApi } from "@/lib/api/callPmsApi";
+import { pmsApi } from "@/lib/api/pmsApi";
+import type { PmsEnvelope } from "@/lib/api/types";
 import { serverConfig } from "@/lib/config/config";
 import type { ApiAddOn, ApiInvoiceItemOptions } from "../types";
 

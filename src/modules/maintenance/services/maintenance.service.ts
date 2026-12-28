@@ -1,8 +1,8 @@
 import "server-only";
 
-import { callApi } from "@/lib/http/callApi";
-import { guestApi } from "@/lib/http/guestApi";
-import type { PmsEnvelope } from "@/lib/http/types";
+import { callApi } from "@/lib/api/callApi";
+import { guestApi } from "@/lib/api/guestApi";
+import type { PmsEnvelope } from "@/lib/api/types";
 import type { MaintenanceOverview } from "../types";
 
 function path(code: string): string {

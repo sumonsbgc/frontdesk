@@ -2,9 +2,9 @@ import "server-only";
 
 import { cache } from "react";
 import { AppError } from "@/lib/api/errors/AppError";
-import { callPmsApi } from "@/lib/http/callPmsApi";
-import { pmsApi } from "@/lib/http/pmsApi";
-import type { PmsEnvelope } from "@/lib/http/types";
+import { callPmsApi } from "@/lib/api/callPmsApi";
+import { pmsApi } from "@/lib/api/pmsApi";
+import type { PmsEnvelope } from "@/lib/api/types";
 import { forgetCart, getCartId, rememberCart } from "@/lib/auth/guest-session";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
 import type { ApiChargeQuote, CartContents } from "../types";

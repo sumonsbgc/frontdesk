@@ -3,9 +3,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { AppError, ErrorCode } from "@/lib/api/errors/AppError";
-import { callApi } from "@/lib/http/callApi";
-import { guestApi } from "@/lib/http/guestApi";
-import type { PmsEnvelope } from "@/lib/http/types";
+import { callApi } from "@/lib/api/callApi";
+import { guestApi } from "@/lib/api/guestApi";
+import type { PmsEnvelope } from "@/lib/api/types";
 import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInStep, DocumentType } from "../types";
 
 function path(code: string, rest = ""): string {

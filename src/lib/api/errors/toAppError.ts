@@ -1,4 +1,4 @@
-import type { FailureResponse } from "@/lib/http/core/types/response";
+import type { FailureResponse } from "@/lib/api/core/types/response";
 import { AppError, ErrorCode } from "./AppError";
 import { extractApiMessage } from "./extractApiMessage";
 

@@ -1,9 +1,9 @@
 import "server-only";
 
-import { callPmsApi } from "@/lib/http/callPmsApi";
-import { pmsApi } from "@/lib/http/pmsApi";
+import { callPmsApi } from "@/lib/api/callPmsApi";
+import { pmsApi } from "@/lib/api/pmsApi";
 import { AppError, ErrorCode } from "@/lib/api/errors/AppError";
-import type { PmsEnvelope } from "@/lib/http/types";
+import type { PmsEnvelope } from "@/lib/api/types";
 import type { ApiChargeQuote } from "@/modules/cart/types";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
 import type { CardPaymentStart } from "../types/payment.types";
