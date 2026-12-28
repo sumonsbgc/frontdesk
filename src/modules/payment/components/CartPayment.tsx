@@ -23,7 +23,13 @@ export function CartPayment({ code, cart, addOns, nights, timeZone }: CartPaymen
           <CreditCard className="size-5 text-brand" aria-hidden />
           Pay by card
         </h2>
-        <CardPayment key={cart.id} code={code} amount={cart.totals.due_now} currency={cart.currency.toUpperCase()} />
+        <CardPayment
+          key={cart.id}
+          code={code}
+          quoteId={cart.id}
+          amount={cart.totals.due_now}
+          currency={cart.currency.toUpperCase()}
+        />
         <p className="text-[12.5px] text-console-label">
           Prices are held until {heldUntil(cart.expires_at, timeZone)}. Nothing is added to your stay until you pay.
         </p>

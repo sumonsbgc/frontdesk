@@ -90,6 +90,10 @@ async function coveredBooking(code: string): Promise<ApiCoveredBooking> {
   return booking;
 }
 
+export async function getReservationId(code: string): Promise<string> {
+  return (await coveredBooking(code)).id;
+}
+
 async function loadReservation(code: string): Promise<ApiReservation> {
   const booking = await coveredBooking(code);
   const [[document], payments, arrival] = await Promise.all([
@@ -136,8 +140,6 @@ export const getReservations = cache(async (): Promise<ApiReservationRow[]> => {
 });
 
 export const getReservation = cache(loadReservation);
-
-export const fetchReservationFresh = loadReservation;
 
 export async function getReservationAfterCheckIn(code: string): Promise<ApiReservation> {
   if ((await coveredBooking(code)).check_in_required) redirect(checkInPath(code));

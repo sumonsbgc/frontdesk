@@ -1,20 +1,19 @@
 export type PaymentMode = "cart" | "balance";
 
-export interface CardPaymentStart {
-  payment: { id: string; status: string };
-  client_secret: string | null;
-  intent_id: string;
-  intent_status: string;
-  publishable_key: string | null;
-  mode: "sandbox" | "live" | null;
+export type PaymentState =
+  "awaiting_payment" | "preparing" | "processing" | "action_required" | "paid" | "confirmed" | "failed";
+
+export interface PaymentProgress {
+  state: PaymentState;
+  payment_id: string | null;
+  action_url: string | null;
+  taking_long: boolean;
 }
 
-export interface CardPaymentSession {
-  paymentId: string;
-  quoteId: string | null;
-  clientSecret: string;
-  publishableKey: string;
-  mode: "sandbox" | "live" | null;
-  amount: number;
-  currency: string;
-}
+export type StartedPayment = { paymentId: string };
+
+export type PaymentStep = {
+  state: PaymentState;
+  actionUrl: string | null;
+  takingLong: boolean;
+};

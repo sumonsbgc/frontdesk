@@ -52,10 +52,6 @@ export async function getExpiredCart(code: string): Promise<ExpiredCart | null> 
   return (await getCartState(code)).expired;
 }
 
-export async function getQuoteStatus(code: string, quoteId: string): Promise<ApiChargeQuote["status"] | "gone"> {
-  return (await fetchQuote(code, quoteId))?.status ?? "gone";
-}
-
 export function cartContents(cart: ApiChargeQuote | null): CartContents {
   return {
     lines: (cart?.items ?? []).flatMap((item) =>

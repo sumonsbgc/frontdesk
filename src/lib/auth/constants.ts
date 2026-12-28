@@ -23,5 +23,6 @@ export const SIGN_IN_PATH = "/";
 export const GUEST_HOME_PATH = "/reservations";
 export const OVERVIEW_PATH = "/reservations/overview";
 export const PAYMENT_PATH = "/payment";
+export const PROCESSING_PATH = "/payment/processing";
 export const PAID_PATH = "/payment/complete";
 export const EXPIRED_SIGN_OUT_PATH = `${SIGN_IN_PATH}?logout=1&notice=expired`;

@@ -50,5 +50,5 @@ Use separate PMS credentials and a separate `SESSION_SECRET` for staging and pro
 
 ## Not needed
 
-- **Stripe keys:** the PMS API returns the publishable key and the sandbox/live mode with each payment.
+- **Card payment keys:** the PMS API returns everything the card form needs. Every charge is real; there is no test mode.
 - **`NEXT_PUBLIC_*` variables:** only the unused code in `legacy-src` reads them.
