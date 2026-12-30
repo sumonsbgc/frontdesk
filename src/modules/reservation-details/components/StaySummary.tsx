@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CalendarClock, CalendarPlus, LayoutGrid } from "lucide-react";
 import { Button, buttonVariants } from "@/components/frontdesk/Button";
-import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
+import { GUEST_HOME_PATH } from "@/lib/auth/constants";
+import { payHref } from "@/modules/payment/utils/payHref";
 import { cn, formatClock, formatMoney, pluralize } from "@/lib/utils";
 import { ExtendStayTile, type ExtensionInCart } from "@/modules/stay/components/ExtendStayTile";
 import type { ExtensionWindow } from "@/modules/stay/types";
@@ -50,6 +51,9 @@ export function StaySummary({ reservation, extend }: StaySummaryProps) {
         <div className="flex flex-col gap-0.5">
           <dt className="text-[12.5px] text-console-label">Total</dt>
           <dd className="text-[16px] font-semibold text-ink tabular-nums">{formatMoney(reservation.money.total_price, currency)}</dd>
+          {reservation.money.total_tax > 0 ? (
+            <dd className="text-[13px] text-console-label tabular-nums">includes {formatMoney(reservation.money.total_tax, currency)} tax</dd>
+          ) : null}
         </div>
         <div className="flex flex-col gap-0.5">
           <dt className="text-[12.5px] text-console-label">{due ? "Balance due" : "Balance"}</dt>
@@ -66,7 +70,7 @@ export function StaySummary({ reservation, extend }: StaySummaryProps) {
             <strong>{formatMoney(owed, currency)}</strong> for your pay later night {plan.overdue ? "is overdue" : `is due by check-out, ${longDay(plan.due_on)}`}.
           </p>
           <Button asChild size="sm">
-            <Link href={PAYMENT_PATH}>Pay now</Link>
+            <Link href={payHref(reservation.confirmation_code)}>Pay now</Link>
           </Button>
         </div>
       ) : null}

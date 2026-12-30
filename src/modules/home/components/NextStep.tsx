@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, CircleCheck, CreditCard, DoorOpen, IdCard, LogOut, Phone } from "lucide-react";
+import { ArrowRight, CircleCheck, CreditCard, DoorOpen, IdCard, LogOut } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
-import { PAYMENT_PATH } from "@/lib/auth/constants";
+import { payHref } from "@/modules/payment/utils/payHref";
 import { cn, formatClock, formatMoney, formatStayDay } from "@/lib/utils";
-import { pastFeeTypes, SUPPORT_PHONE } from "@/modules/catalog/addons";
+import { pastFeeTypes } from "@/modules/catalog/addons";
 import { doorHold, doorsPath } from "@/modules/doors/holds";
 import { payLaterDue } from "@/modules/payment/utils/payLaterDue";
 import { CheckInCallout } from "@/modules/reservation-details/components/CheckInCallout";
@@ -21,30 +21,16 @@ function needsCheckIn({ check_in_progress: progress }: ApiReservation): boolean 
   return progress.open && (progress.status !== "submitted" || progress.id_review === "rejected");
 }
 
-function moneyStep(reservation: ApiReservation): Step | null {
-  const currency = reservation.currency.toUpperCase();
+function payLaterStep(reservation: ApiReservation): Step | null {
   const owed = payLaterDue(reservation);
-
-  if (owed > 0) {
-    return {
-      title: `Pay ${formatMoney(owed, currency)} for your extra night`,
-      body: "Pay before you check out to keep your door access.",
-      icon: CreditCard,
-      tone: "todo",
-      action: { label: "Pay now", href: PAYMENT_PATH, icon: ArrowRight },
-    };
-  }
-
-  const balanceOpen = reservation.checklist.some((item) => item.key === "balance" && item.state === "todo");
-  const paidThroughChannel = reservation.pay_later?.offer.reason === "managed_by_source";
-  if (!balanceOpen || paidThroughChannel || reservation.money.balance_due <= 0) return null;
+  if (owed <= 0) return null;
 
   return {
-    title: `${formatMoney(reservation.money.balance_due, currency)} left to pay`,
-    body: "Call the front desk to pay the rest of your booking.",
+    title: `Pay ${formatMoney(owed, reservation.currency.toUpperCase())} for your extra night`,
+    body: "Pay before you check out to keep your door access.",
     icon: CreditCard,
     tone: "todo",
-    action: { label: "Call us", href: `tel:${SUPPORT_PHONE}`, icon: Phone },
+    action: { label: "Pay now", href: payHref(reservation.confirmation_code), icon: ArrowRight },
   };
 }
 
@@ -55,7 +41,7 @@ function protectionStep(reservation: ApiReservation): Step | null {
 
   return {
     title: hold.title,
-    body: doorsHere ? hold.body : "Pay the damage waiver or security deposit you chose at check-in before you arrive.",
+    body: doorsHere ? hold.body : "Pay the damage waiver, or add a card for the security deposit, before you arrive.",
     icon: CreditCard,
     tone: "todo",
     action: hold.action ? { ...hold.action, icon: ArrowRight } : null,
@@ -105,7 +91,7 @@ function stayStep(reservation: ApiReservation, today: string): Step | null {
 export function NextStep({ reservation, today }: { reservation: ApiReservation; today: string }) {
   if (needsCheckIn(reservation)) return <CheckInCallout reservation={reservation} />;
 
-  const step = moneyStep(reservation) ?? protectionStep(reservation) ?? stayStep(reservation, today);
+  const step = payLaterStep(reservation) ?? protectionStep(reservation) ?? stayStep(reservation, today);
   if (!step) return null;
 
   const Icon = step.icon;

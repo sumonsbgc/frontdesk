@@ -22,8 +22,18 @@ function pmsImagePattern() {
   ];
 }
 
+function localImagePatterns() {
+  if (process.env.NODE_ENV === "production") return [];
+  return ["localhost", "127.0.0.1", "**.test", "**.localhost"].map((hostname) => ({
+    protocol: "http" as const,
+    hostname,
+    pathname: "/add-on-images/**",
+  }));
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  partialPrefetching: true,
   reactCompiler: true,
   experimental: {
     serverActions: { bodySizeLimit: "11mb" },
@@ -34,6 +44,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       ...LISTING_PHOTO_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname })),
       ...pmsImagePattern(),
+      ...localImagePatterns(),
     ],
   },
 };

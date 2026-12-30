@@ -9,8 +9,10 @@ import { cn } from "@/lib/utils";
 import { ErrorCode } from "@/lib/api/errors/AppError";
 import { runAction } from "@/lib/api/errors/runAction";
 import { refreshCheckInDocumentAction, saveCheckInDraftAction, submitCheckInAction } from "../actions/check-in.actions";
+import { extraItems } from "../extras";
+import { useExtrasPreview } from "../hooks/useExtrasPreview";
 import { stepErrors, type StepErrors } from "../validate";
-import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInExtras, CheckInStep } from "../types";
+import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInExtras, CheckInStep, ProtectionImages } from "../types";
 import { AgreementStep } from "./AgreementStep";
 import { DetailsStep } from "./DetailsStep";
 import { DocumentStep } from "./DocumentStep";
@@ -39,14 +41,15 @@ type CheckInWizardProps = {
   code: string;
   checkIn: ApiCheckIn;
   extras: CheckInExtras;
+  images: ProtectionImages;
 };
 
-function initialAnswers(checkIn: ApiCheckIn, past: CheckInExtras["past"]): CheckInAnswers {
+function initialAnswers(checkIn: ApiCheckIn): CheckInAnswers {
   const answers = { ...checkIn.answers };
   if (!answers.protection && !checkIn.protection.covered && checkIn.protection.default) answers.protection = checkIn.protection.default;
   if (!answers.document_type && checkIn.document?.declared_type) answers.document_type = checkIn.document.declared_type;
-  if (checkIn.purchased.early_check_in || past.early_check_in) answers.early_check_in = checkIn.purchased.early_check_in;
-  if (checkIn.purchased.late_check_out || past.late_check_out) answers.late_check_out = checkIn.purchased.late_check_out;
+  if (checkIn.purchased.early_check_in) answers.early_check_in = true;
+  if (checkIn.purchased.late_check_out) answers.late_check_out = true;
   if (checkIn.requirements.pets_allowed === false) return { ...answers, has_pets: false, no_pets_confirmed: true, pets: [] };
   return answers;
 }
@@ -57,14 +60,14 @@ function positionOf(step: CheckInStep, steps: CheckInStep[]): number {
   return at < 0 ? Math.max(0, steps.length - 1) : at;
 }
 
-export function CheckInWizard({ code, checkIn, extras }: CheckInWizardProps) {
+export function CheckInWizard({ code, checkIn, extras, images }: CheckInWizardProps) {
   const router = useRouter();
   const steps = checkIn.steps;
   const [currentStep, setCurrentStep] = useState<CheckInStep>(checkIn.resume_step);
   const [reachedStep, setReachedStep] = useState<CheckInStep>(checkIn.resume_step);
   const index = positionOf(currentStep, steps);
   const reached = Math.max(index, positionOf(reachedStep, steps));
-  const [answers, setAnswers] = useState<CheckInAnswers>(() => initialAnswers(checkIn, extras.past));
+  const [answers, setAnswers] = useState<CheckInAnswers>(() => initialAnswers(checkIn));
   const [signature, setSignatureState] = useState<string | null>(checkIn.signature);
   const [document, setDocument] = useState<CheckInDocument | null>(checkIn.document);
   const [errors, setErrors] = useState<StepErrors>({});
@@ -80,6 +83,9 @@ export function CheckInWizard({ code, checkIn, extras }: CheckInWizardProps) {
   const topRef = useRef<HTMLDivElement>(null);
   const step = steps[index] ?? "details";
   const last = index === steps.length - 1;
+  const items = step === "review" && checkIn.form === "full" ? extraItems(answers, extras, checkIn) : [];
+  const preview = useExtrasPreview(code, items);
+  const pricing = preview.status === "loading";
 
   const update = useCallback((changes: Partial<CheckInAnswers>) => {
     setAnswers((current) => ({ ...current, ...changes }));
@@ -238,11 +244,11 @@ export function CheckInWizard({ code, checkIn, extras }: CheckInWizardProps) {
   };
 
   return (
-    <div ref={topRef} className="flex scroll-mt-24 flex-col gap-5">
+    <div ref={topRef} className="flex scroll-mt-24 flex-col gap-4">
       <StepRail steps={steps} index={index} reached={reached} goTo={goTo} />
 
       {checkIn.screening === "review_required" ? (
-        <div className="flex items-start gap-2.5 rounded-2xl neu-well px-4 py-3 text-[13.5px] leading-snug text-warn">
+        <div className="flex items-start gap-2.5 rounded-2xl neu-well px-3.5 py-3 text-[13px] leading-snug text-warn">
           <ShieldAlert className="mt-px size-4 shrink-0" aria-hidden />
           Our team needs to review your booking before arrival. You can still complete check-in.
         </div>
@@ -254,8 +260,8 @@ export function CheckInWizard({ code, checkIn, extras }: CheckInWizardProps) {
         {step === "details" ? <DetailsStep checkIn={checkIn} answers={answers} update={update} errors={errors} extras={extras} /> : null}
         {step === "agreement" ? <AgreementStep checkIn={checkIn} answers={answers} update={update} signature={signature} setSignature={setSignature} errors={errors} /> : null}
         {step === "document" ? <DocumentStep code={code} checkIn={checkIn} answers={answers} update={update} document={document} setDocument={setDocument} errors={errors} /> : null}
-        {step === "protection" ? <ProtectionStep checkIn={checkIn} answers={answers} update={update} errors={errors} /> : null}
-        {step === "review" ? <ReviewStep checkIn={checkIn} answers={answers} document={document} extras={extras} goTo={goTo} /> : null}
+        {step === "protection" ? <ProtectionStep checkIn={checkIn} images={images} answers={answers} update={update} errors={errors} /> : null}
+        {step === "review" ? <ReviewStep checkIn={checkIn} answers={answers} document={document} items={items} preview={preview} goTo={goTo} /> : null}
       </div>
 
       {saveNote ? (
@@ -264,22 +270,22 @@ export function CheckInWizard({ code, checkIn, extras }: CheckInWizardProps) {
         </p>
       ) : null}
 
-      <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-between gap-3 border-t border-line bg-console/95 px-1 py-3 backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:py-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-2.5 border-t border-white/70 bg-console/90 px-4 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:justify-between sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
         {index > 0 ? (
-          <Button variant="secondary" onClick={() => goTo(steps[index - 1] ?? step)} disabled={pending}>
+          <Button variant="secondary" size="lg" className="size-12 px-0 sm:w-auto sm:px-7" onClick={() => goTo(steps[index - 1] ?? step)} disabled={pending} aria-label="Back">
             <ArrowLeft aria-hidden />
-            Back
+            <span className="hidden sm:inline">Back</span>
           </Button>
         ) : (
-          <span />
+          <span className="hidden sm:block" />
         )}
         {last ? (
-          <Button size="lg" onClick={submit} disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
+          <Button size="lg" className="flex-1 sm:flex-none" onClick={submit} disabled={pending || pricing}>
+            {pending || pricing ? <Loader2 className="animate-spin" aria-hidden /> : <Check aria-hidden />}
             Submit check-in
           </Button>
         ) : (
-          <Button size="lg" onClick={next} disabled={pending}>
+          <Button size="lg" className="flex-1 sm:flex-none" onClick={next} disabled={pending}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             Continue
             {pending ? null : <ArrowRight aria-hidden />}
@@ -291,34 +297,58 @@ export function CheckInWizard({ code, checkIn, extras }: CheckInWizardProps) {
 }
 
 function StepRail({ steps, index, reached, goTo }: { steps: CheckInStep[]; index: number; reached: number; goTo: (step: CheckInStep) => void }) {
+  const inset = `${50 / steps.length}%`;
+  const progress = steps.length > 1 ? index / (steps.length - 1) : 1;
+
   return (
-    <nav aria-label="Check-in steps">
-      <p className="mb-2 text-[13px] font-semibold text-console-label sm:hidden">
-        Step {index + 1} of {steps.length}: {STEP_TITLES[steps[index] ?? "details"]}
+    <nav aria-label="Check-in steps" className="rounded-[24px] neu-card px-2 py-4 sm:px-4 sm:py-5">
+      <p className="mb-3.5 flex items-baseline justify-between gap-3 px-3 sm:hidden">
+        <span className="text-[15px] font-bold text-ink">{STEP_TITLES[steps[index] ?? "details"]}</span>
+        <span className="shrink-0 text-[13px] text-console-label tabular-nums">
+          {index + 1} of {steps.length}
+        </span>
       </p>
-      <ol className="flex gap-1.5 sm:gap-2">
-        {steps.map((step, at) => {
-          const done = at < index;
-          const current = at === index;
-          const reachable = at <= reached && !current;
-          return (
-            <li key={step} className="min-w-0 flex-1">
-              <button
-                type="button"
-                onClick={() => goTo(step)}
-                disabled={!reachable}
-                aria-current={current ? "step" : undefined}
-                className={cn("group flex w-full flex-col gap-2 text-left", reachable ? "cursor-pointer" : "cursor-default")}
-              >
-                <span className={cn("h-1.5 w-full rounded-full transition-colors", done ? "bg-ink" : current ? "bg-brand" : "bg-line")} />
-                <span className={cn("hidden truncate text-[13px] font-semibold sm:block", current ? "text-ink" : done ? "text-ink-soft group-hover:text-brand" : "text-mist")}>
-                  {at + 1}. {STEP_TITLES[step]}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+      <div className="relative">
+        <span aria-hidden className="absolute top-[15px] h-2.5 overflow-hidden rounded-full neu-well" style={{ left: inset, right: inset }}>
+          <span
+            className="block h-full w-full origin-left rounded-full bg-linear-to-r from-brand/60 to-brand transition-transform duration-500 ease-out"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </span>
+        <ol className="relative flex">
+          {steps.map((step, at) => {
+            const done = at < index;
+            const current = at === index;
+            const reachable = at <= reached && !current;
+            return (
+              <li key={step} className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => goTo(step)}
+                  disabled={!reachable}
+                  aria-label={`${STEP_TITLES[step]}${done ? ", done" : ""}`}
+                  aria-current={current ? "step" : undefined}
+                  className={cn("group flex w-full flex-col items-center gap-2 rounded-2xl", reachable ? "cursor-pointer" : "cursor-default")}
+                >
+                  <span
+                    className={cn(
+                      "flex size-10 items-center justify-center rounded-full text-[14px] font-bold tabular-nums transition-[box-shadow,background-color,color] duration-300",
+                      current ? "bg-brand text-white shadow-capsule" : "key-surface shadow-key-sm",
+                      !current && (done ? "text-brand" : "text-mist"),
+                      reachable && "group-hover:shadow-key group-active:shadow-key-pressed",
+                    )}
+                  >
+                    {done ? <Check className="size-[18px]" strokeWidth={3} aria-hidden /> : at + 1}
+                  </span>
+                  <span className={cn("hidden px-1 text-center text-[12.5px] leading-tight sm:block", current ? "font-bold text-ink" : "font-medium text-console-label")}>
+                    {STEP_TITLES[step]}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </nav>
   );
 }

@@ -1,6 +1,6 @@
 # Environment variables
 
-All variables are server-only. Never give them a `NEXT_PUBLIC_` prefix, which would expose them to the browser.
+All variables except `NEXT_PUBLIC_METRO_HOSPITALITY` are server-only. Never give those a `NEXT_PUBLIC_` prefix, which would expose them to the browser.
 
 | Variable | Required | Secret | Description | Example |
 |---|---|---|---|---|
@@ -9,6 +9,7 @@ All variables are server-only. Never give them a `NEXT_PUBLIC_` prefix, which wo
 | `METRO_CLIENT_ID` | Yes | Treat as private | OAuth client ID issued by the PMS. | `<client-id>` |
 | `METRO_CLIENT_SECRET` | Yes | Yes | OAuth client secret issued by the PMS. | `<client-secret>` |
 | `SESSION_SECRET` | In production | Yes | Signs and encrypts session cookies. Development falls back to a built-in value, which production rejects. | `<64 hex characters>` |
+| `NEXT_PUBLIC_METRO_HOSPITALITY` | No | No | Address of the Metro Hospitality site that the header logo opens. Read at build time. Defaults to `https://metrohospitality.com`. | `https://stage.metrohospitality.com` |
 
 `NODE_ENV` is set by Next.js: `development` for `pnpm dev`, `production` for `pnpm build` and `pnpm start`. Do not set it manually.
 
@@ -20,6 +21,7 @@ METRO_GRANT_TYPE=client_credentials
 METRO_CLIENT_ID=
 METRO_CLIENT_SECRET=
 SESSION_SECRET=
+NEXT_PUBLIC_METRO_HOSPITALITY=
 ```
 
 Generate a session secret with:
@@ -50,5 +52,5 @@ Use separate PMS credentials and a separate `SESSION_SECRET` for staging and pro
 
 ## Not needed
 
-- **Card payment keys:** the PMS API returns everything the card form needs. Every charge is real; there is no test mode.
-- **`NEXT_PUBLIC_*` variables:** only the unused code in `legacy-src` reads them.
+- **Card payment keys:** the PMS API returns everything the card form needs. Live or Sandbox is chosen in the PMS under Settings > Payment methods. In Sandbox no card is needed and the payment is recorded as cash.
+- **Other `NEXT_PUBLIC_*` variables:** only the unused code in `legacy-src` reads them.

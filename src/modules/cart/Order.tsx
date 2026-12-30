@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
+import { PayBar } from "@/components/frontdesk/PayBar";
 import { Panel } from "@/components/frontdesk/Panel";
-import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
+import { GUEST_HOME_PATH } from "@/lib/auth/constants";
+import { payHref } from "@/modules/payment/utils/payHref";
 import { formatMoney } from "@/lib/utils";
 import { getAddOns } from "@/modules/catalog/services/catalog.service";
 import { ExtraNightDue } from "@/modules/payment/components/ExtraNightDue";
@@ -12,6 +14,7 @@ import { NoBookings } from "@/modules/reservations/Reservations";
 import { getReservationAfterCheckIn, getSelectedBooking } from "@/modules/reservations/services/reservations.service";
 import { BackLink } from "./components/BackLink";
 import { EmptyCart } from "./components/EmptyCart";
+import { BusyRegion } from "./components/BusyRegion";
 import { OrderSummary } from "./components/OrderSummary";
 import { getCart, getExpiredCart } from "./services/cart.service";
 
@@ -46,11 +49,13 @@ export async function Order() {
 
       {cart ? (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-          <OrderSummary code={code} cart={cart} addOns={addOns} nights={reservation.nights + (cart.accommodation?.nights_added ?? 0)} />
+          <BusyRegion>
+            <OrderSummary code={code} cart={cart} addOns={addOns} nights={reservation.nights + (cart.accommodation?.nights_added ?? 0)} />
+          </BusyRegion>
 
           <aside className="flex flex-col gap-4 rounded-[28px] neu-well p-5">
-            <Button asChild size="lg">
-              <Link href={PAYMENT_PATH}>
+            <Button asChild size="lg" className="max-lg:hidden">
+              <Link href={payHref(code)}>
                 Continue to payment
                 <ArrowRight aria-hidden />
               </Link>
@@ -65,15 +70,25 @@ export async function Order() {
               Prices are held until {heldUntil(cart.expires_at, timeZone)}. Nothing is added to your stay until you pay.
             </p>
           </aside>
+          <PayBar label={cart.pay_later ? "Due now" : "Total"} amount={formatMoney(cart.totals.due_now, cart.currency.toUpperCase())}>
+            <Button asChild size="lg" className="w-full px-4">
+              <Link href={payHref(code)}>Continue to payment</Link>
+            </Button>
+          </PayBar>
         </div>
       ) : owed > 0 && plan ? (
         <ExtraNightDue amount={owed} currency={currency} plan={plan} timeZone={timeZone}>
-          <Button asChild size="lg">
-            <Link href={PAYMENT_PATH}>
+          <Button asChild size="lg" className="max-lg:hidden">
+            <Link href={payHref(code)}>
               Pay {formatMoney(owed, currency)}
               <ArrowRight aria-hidden />
             </Link>
           </Button>
+          <PayBar label="Left to pay" amount={formatMoney(owed, currency)}>
+            <Button asChild size="lg" className="w-full px-4">
+              <Link href={payHref(code)}>Continue to payment</Link>
+            </Button>
+          </PayBar>
         </ExtraNightDue>
       ) : (
         <EmptyCart code={code} expired={expired} />

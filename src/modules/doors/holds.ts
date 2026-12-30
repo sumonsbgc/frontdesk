@@ -1,4 +1,4 @@
-import { PAYMENT_PATH } from "@/lib/auth/constants";
+import { payHref } from "@/modules/payment/utils/payHref";
 import type { ApiDoorAccess, DoorAccessHold } from "@/modules/reservations/types";
 
 export type DoorHold = {
@@ -19,7 +19,7 @@ export function doorHold(reason: DoorAccessHold, code: string): DoorHold {
       return {
         title: "Unlock full access",
         body: "A payment is pending on your account. Pay it and your door code unlocks straight away.",
-        action: { label: "Pay now", href: PAYMENT_PATH },
+        action: { label: "Pay now", href: payHref(code) },
       };
     case "check_in_form":
       return {
@@ -29,9 +29,9 @@ export function doorHold(reason: DoorAccessHold, code: string): DoorHold {
       };
     case "protection_unpaid":
       return {
-        title: "Damage protection isn’t paid yet",
-        body: "Pay the damage waiver or security deposit you chose at check-in. Your door code unlocks after the payment.",
-        action: { label: "See what to pay", href: checkIn },
+        title: "Damage protection isn’t set up yet",
+        body: "Pay the damage waiver, or add a card for the security deposit. Your door code unlocks after that.",
+        action: { label: "See what to do", href: checkIn },
       };
     case "id_unreadable":
       return {

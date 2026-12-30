@@ -1,4 +1,6 @@
 import { SiteHeader } from "@/components/frontdesk/SiteHeader";
+import { SUPPORT_PHONE } from "@/modules/catalog/addons";
+import { SupportTile } from "@/modules/catalog/components/SupportTile";
 
 type AuthShellProps = {
   title: React.ReactNode;
@@ -24,9 +26,9 @@ export function AuthShell({ title, lead, eyebrow, children }: AuthShellProps) {
         </section>
         <p className="mt-6 max-w-[535px] text-center text-[13px] leading-relaxed text-console-label">
           Trouble signing in? Call the frontdesk at{" "}
-          <a href="tel:+14803313630" className="font-semibold text-ink underline-offset-4 hover:underline">
+          <SupportTile channel="call" phone={SUPPORT_PHONE} className="font-semibold text-ink underline-offset-4 hover:underline">
             (480) 331-3630
-          </a>
+          </SupportTile>
           .
         </p>
       </main>

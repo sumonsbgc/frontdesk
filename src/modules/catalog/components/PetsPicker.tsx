@@ -6,6 +6,7 @@ import { Button } from "@/components/frontdesk/Button";
 import { runAction } from "@/lib/api/errors/runAction";
 import { formatMoney } from "@/lib/utils";
 import { addToCart, removeFromCart } from "@/modules/cart/actions/cart.actions";
+import { useCartActivityWhile } from "@/modules/cart/cartActivity";
 import type { CartLine } from "@/modules/cart/types";
 
 type PricedItem = { id: string; name: string; price: number };
@@ -26,6 +27,7 @@ export function PetsPicker({ code, nights, maxPets, dailyFee, onceFees, petsInCa
   const [pets, setPets] = useState(Math.max(1, petsInCart));
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useCartActivityWhile(pending);
 
   const dailyTotal = pets * dailyFee.price * nights;
   const onceTotal = (fee: OnceFee) => fee.price * (fee.perPet ? pets : 1);

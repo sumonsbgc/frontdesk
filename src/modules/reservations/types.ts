@@ -37,6 +37,7 @@ export interface ApiChecklistItem {
 export interface ApiInvoiceItem {
   id: string;
   title: string;
+  stay_title?: string | null;
   amount: number;
   is_tax: boolean;
   normal_type: string | null;

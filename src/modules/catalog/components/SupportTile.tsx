@@ -10,7 +10,7 @@ import type { SupportChannel } from "../addons";
 type SupportTileProps = {
   channel: SupportChannel;
   phone: string;
-  code: string;
+  code?: string | null;
   className: string;
   children: ReactNode;
 };
@@ -49,15 +49,15 @@ export function displayPhone(phone: string): string {
   return local.length === 10 ? `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}` : phone;
 }
 
-function textBody(code: string): string {
-  return `Hi, I need help with my reservation ${code}.`;
+function textBody(code: string | null): string {
+  return code ? `Hi, I need help with my reservation ${code}.` : "Hi, I need help with my reservation.";
 }
 
-function deviceLink(channel: SupportChannel, phone: string, code: string): string {
+function deviceLink(channel: SupportChannel, phone: string, code: string | null): string {
   return channel === "call" ? `tel:${phone}` : `sms:${phone}?&body=${encodeURIComponent(textBody(code))}`;
 }
 
-function scanPayload(channel: SupportChannel, phone: string, code: string): string {
+function scanPayload(channel: SupportChannel, phone: string, code: string | null): string {
   return channel === "call" ? `tel:${phone}` : `SMSTO:${phone}:${textBody(code)}`;
 }
 
@@ -77,7 +77,7 @@ function useCopied(): [boolean, (text: string) => Promise<void>, () => void] {
   return [copied, copy, () => setCopied(false)];
 }
 
-function ScanCard({ channel, phone, code }: { channel: SupportChannel; phone: string; code: string }) {
+function ScanCard({ channel, phone, code }: { channel: SupportChannel; phone: string; code: string | null }) {
   const copy = COPY[channel];
 
   return (
@@ -121,7 +121,7 @@ function ScanCard({ channel, phone, code }: { channel: SupportChannel; phone: st
   );
 }
 
-export function SupportTile({ channel, phone, code, className, children }: SupportTileProps) {
+export function SupportTile({ channel, phone, code = null, className, children }: SupportTileProps) {
   const [copied, copyText, resetCopied] = useCopied();
   const copy = COPY[channel];
   const Icon = channel === "call" ? Phone : MessageSquareText;
@@ -156,9 +156,11 @@ export function SupportTile({ channel, phone, code, className, children }: Suppo
                 <p className="text-[26px] leading-tight font-bold text-ink tabular-nums">{shown}</p>
               </div>
 
-              <p className="rounded-full neu-well px-3.5 py-1.5 text-[13px] text-console-label">
-                Confirmation code <span className="font-mono font-semibold tracking-[0.06em] text-ink">{code}</span>
-              </p>
+              {code ? (
+                <p className="rounded-full neu-well px-3.5 py-1.5 text-[13px] text-console-label">
+                  Confirmation code <span className="font-mono font-semibold tracking-[0.06em] text-ink">{code}</span>
+                </p>
+              ) : null}
 
               <div className="flex w-full flex-col gap-2.5 pointer-fine:sm:hidden">
                 <Button asChild size="lg" className="w-full">

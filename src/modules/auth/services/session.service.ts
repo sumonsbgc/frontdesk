@@ -1,6 +1,6 @@
 import "server-only";
 
-import { GUEST_HOME_PATH } from "@/lib/auth/constants";
+import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { startGuestSession } from "@/lib/auth/guest-session";
 import type { GuestSession } from "@/lib/auth/types";
 import type { ApiSignedIn } from "../types";
@@ -26,7 +26,9 @@ export async function openSession(signedIn: ApiSignedIn): Promise<void> {
   await startGuestSession(signedIn.token, signedIn.expires_at, session, defaultBooking(signedIn));
 }
 
+const RETURN_PATHS = [GUEST_HOME_PATH, PAYMENT_PATH];
+
 export function landingPath(next?: string | null): string {
-  const safe = next && !next.startsWith("//") && (next === GUEST_HOME_PATH || next.startsWith(`${GUEST_HOME_PATH}/`));
+  const safe = next && RETURN_PATHS.some((path) => next === path || next.startsWith(`${path}/`) || next.startsWith(`${path}?`));
   return safe ? next : GUEST_HOME_PATH;
 }

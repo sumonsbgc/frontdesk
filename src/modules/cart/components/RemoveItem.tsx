@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Loader2, Trash2 } from "lucide-react";
 import { runAction } from "@/lib/api/errors/runAction";
+import { useCartActivityWhile } from "../cartActivity";
 import { removeExtension, removeFromCart, removePayLater } from "../actions/cart.actions";
 
 export function RemoveItem({
@@ -18,6 +19,7 @@ export function RemoveItem({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useCartActivityWhile(pending);
 
   const remove = () => {
     if (payLater) return removePayLater(code);

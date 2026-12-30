@@ -1,15 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { runAction } from "@/lib/api/errors/runAction";
-import { paymentStepAction } from "../actions/payment.actions";
 import type { PaymentStep } from "../types/payment.types";
 import { isReceived } from "../utils/paymentState";
-
-const ASK_AGAIN_MS = 2500;
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { useFollowPayment } from "./useFollowPayment";
 
 type PaymentStepInput = {
   code: string;
@@ -20,32 +15,16 @@ type PaymentStepInput = {
 
 export function usePaymentStep({ code, paymentId, receivedHref, failedHref }: PaymentStepInput): PaymentStep | null {
   const router = useRouter();
-  const [step, setStep] = useState<PaymentStep | null>(null);
+  const onStep = useCallback(
+    ({ state }: PaymentStep) => {
+      const nextPage = isReceived(state) ? receivedHref : state === "failed" ? failedHref : null;
+      if (nextPage) router.replace(nextPage);
+      return nextPage !== null;
+    },
+    [receivedHref, failedHref, router],
+  );
 
-  useEffect(() => {
-    let active = true;
+  const onLost = useCallback(() => router.replace(receivedHref), [receivedHref, router]);
 
-    const follow = async () => {
-      while (active) {
-        const result = await runAction(() => paymentStepAction(code, paymentId));
-        if (!active) return;
-
-        if (result.ok) {
-          setStep(result.data);
-          if (isReceived(result.data.state)) return router.replace(receivedHref);
-          if (result.data.state === "failed") return router.replace(failedHref);
-        }
-
-        await wait(ASK_AGAIN_MS);
-      }
-    };
-
-    void follow();
-
-    return () => {
-      active = false;
-    };
-  }, [code, paymentId, receivedHref, failedHref, router]);
-
-  return step;
+  return useFollowPayment({ code, paymentId, onStep, onLost });
 }

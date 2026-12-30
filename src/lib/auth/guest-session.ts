@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import {
@@ -49,8 +50,10 @@ export async function rememberCart(code: string, quoteId: string): Promise<void>
   jar.set(CART_COOKIE, `${code.toUpperCase()}:${quoteId}`, COOKIE_OPTIONS);
 }
 
-export async function forgetCart(): Promise<void> {
+export async function forgetCart(paidQuoteId?: string): Promise<void> {
   const jar = await cookies();
+  const savedQuoteId = jar.get(CART_COOKIE)?.value.split(":")[1];
+  if (paidQuoteId && savedQuoteId !== paidQuoteId) return;
   jar.set(CART_COOKIE, "", EXPIRED_COOKIE);
 }
 
@@ -76,6 +79,7 @@ export async function getSelectedReservation(): Promise<string | null> {
 export const getGuestSession = cache(async (): Promise<GuestSession | null> => {
   const jar = await cookies();
   if (!jar.get(TOKEN_COOKIE)?.value) return null;
+  await io();
   return unseal<GuestSession>(jar.get(SESSION_COOKIE)?.value);
 });
 
@@ -94,6 +98,7 @@ export async function rememberPendingSignIn(pending: PendingSignIn): Promise<voi
 
 export async function getPendingSignIn(): Promise<PendingSignIn | null> {
   const jar = await cookies();
+  await io();
   return unseal<PendingSignIn>(jar.get(PENDING_COOKIE)?.value);
 }
 

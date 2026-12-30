@@ -1,5 +1,4 @@
-import Image from "next/image";
-import { CalendarClock, CalendarPlus } from "lucide-react";
+import { PriceSlip, SlipItem, SlipItems, SlipSum, SlipSums, SlipTotal } from "@/components/frontdesk/PriceSlip";
 import { formatMoney, pluralize } from "@/lib/utils";
 import type { ApiAddOn, ApiAddOnItem } from "@/modules/catalog/types";
 import type { ApiChargeQuote, ApiQuoteItem, ApiQuoteStayItem } from "../types";
@@ -58,117 +57,51 @@ export function OrderSummary({ code, cart, addOns, nights }: OrderSummaryProps) 
   const payLater = cart.pay_later ?? null;
 
   return (
-    <div className="flex flex-col gap-5">
-      <ul className="flex flex-col divide-y divide-line rounded-[28px] neu-well">
+    <PriceSlip footer={<SlipTotal label={payLater ? "Due now" : "Total"} amount={formatMoney(cart.totals.due_now, currency)} />}>
+      <SlipItems>
         {cart.accommodation ? (
-          <li className="flex items-center gap-3 p-4 sm:gap-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl neu-card text-brand sm:size-12">
-              <CalendarPlus className="size-5" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-ink">
-                {payLater ? "Extra night, pay later" : "Extend stay"}
-              </p>
-              <p className="text-[13px] text-console-label">
-                {pluralize(cart.accommodation.nights_added, "extra night", "extra nights")} · check out{" "}
-                {shortDate(cart.accommodation.check_out)}
-              </p>
-            </div>
-            <span className="text-[15px] font-semibold text-ink tabular-nums">
-              {formatMoney(cart.accommodation.amount, currency)}
-            </span>
-            <RemoveItem
-              code={code}
-              itemId={null}
-              name={payLater ? "pay later" : "the extra nights"}
-              payLater={Boolean(payLater)}
-            />
-          </li>
+          <SlipItem
+            name={payLater ? "Extra night, pay later" : "Extend stay"}
+            detail={`${pluralize(cart.accommodation.nights_added, "extra night", "extra nights")} · check out ${shortDate(cart.accommodation.check_out)}`}
+            amount={formatMoney(cart.accommodation.amount, currency)}
+            action={<RemoveItem code={code} itemId={null} name={payLater ? "pay later" : "the extra nights"} payLater={Boolean(payLater)} />}
+          />
         ) : null}
         {cart.accommodation
-          ? (cart.stay_items ?? []).map((line, index) => {
-              const found = findItem(addOns, line.add_on_item_id);
-              const image = found?.item.imageUrl ?? found?.addOn.imageUrl ?? null;
-              return (
-                <li key={`stay-${line.add_on_item_id ?? line.title}-${index}`} className="flex items-center gap-3 p-4 sm:gap-4">
-                  <span className="relative flex size-11 shrink-0 items-center justify-center rounded-xl neu-card text-brand sm:size-12">
-                    {image ? <Image src={image} alt="" fill sizes="48px" className="object-contain p-1.5" /> : <CalendarPlus className="size-5" aria-hidden />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[15px] font-semibold text-ink">{line.title}</p>
-                    <p className="text-[13px] text-console-label">{stayItemDetail(line, found, cart.accommodation?.nights_added ?? 0)}</p>
-                  </div>
-                  <span className="text-[15px] font-semibold text-ink tabular-nums">{formatMoney(line.amount, currency)}</span>
-                </li>
-              );
-            })
+          ? (cart.stay_items ?? []).map((line, index) => (
+              <SlipItem
+                key={`stay-${line.add_on_item_id ?? line.title}-${index}`}
+                name={line.title}
+                detail={stayItemDetail(line, findItem(addOns, line.add_on_item_id), cart.accommodation?.nights_added ?? 0)}
+                amount={formatMoney(line.amount, currency)}
+              />
+            ))
           : null}
-        {cart.items.map((line, index) => {
-          const found = findItem(addOns, line.add_on_item_id);
-          const image = found?.item.imageUrl ?? found?.addOn.imageUrl ?? null;
-          return (
-            <li key={line.add_on_item_id ?? index} className="flex items-center gap-3 p-4 sm:gap-4">
-              <span className="relative size-11 shrink-0 rounded-xl neu-card sm:size-12">
-                {image ? <Image src={image} alt="" fill sizes="48px" className="object-contain p-1.5" /> : null}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-semibold text-ink">{line.title}</p>
-                <p className="text-[13px] text-console-label">{detailOf(line, found, nights)}</p>
-              </div>
-              <span className="text-[15px] font-semibold text-ink tabular-nums">
-                {formatMoney(line.amount, currency)}
-              </span>
-              {line.add_on_item_id && !payLater ? (
-                <RemoveItem code={code} itemId={line.add_on_item_id} name={line.title} />
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-
-      <dl className="flex flex-col gap-2.5 rounded-3xl neu-well p-5 text-[15px] tabular-nums">
-        <div className="flex justify-between gap-4">
-          <dt className="text-console-label">Subtotal</dt>
-          <dd className="font-semibold text-ink">{formatMoney(cart.totals.sub_total, currency)}</dd>
-        </div>
-        {cart.taxes.map((tax) => (
-          <div key={tax.title} className="flex justify-between gap-4">
-            <dt className="text-console-label">{tax.title}</dt>
-            <dd className="text-ink">{formatMoney(tax.amount, currency)}</dd>
-          </div>
+        {cart.items.map((line, index) => (
+          <SlipItem
+            key={line.add_on_item_id ?? index}
+            name={line.title}
+            detail={detailOf(line, findItem(addOns, line.add_on_item_id), nights)}
+            amount={formatMoney(line.amount, currency)}
+            action={line.add_on_item_id && !payLater ? <RemoveItem code={code} itemId={line.add_on_item_id} name={line.title} /> : null}
+          />
         ))}
-        {cart.taxes.length > 1 ? (
-          <div className="flex justify-between gap-4">
-            <dt className="text-console-label">Total tax</dt>
-            <dd className="text-ink">{formatMoney(cart.totals.total_tax, currency)}</dd>
-          </div>
-        ) : null}
+      </SlipItems>
+
+      <SlipSums>
+        <SlipSum label="Subtotal" amount={formatMoney(cart.totals.sub_total, currency)} />
+        {cart.taxes.length === 0 ? <SlipSum label="Taxes" amount={formatMoney(cart.totals.total_tax, currency)} /> : null}
+        {cart.taxes.map((tax) => (
+          <SlipSum key={tax.title} label={tax.title} amount={formatMoney(tax.amount, currency)} />
+        ))}
+        {cart.taxes.length > 1 ? <SlipSum label="Total tax" amount={formatMoney(cart.totals.total_tax, currency)} /> : null}
         {payLater ? (
           <>
-            <div className="mt-1 flex justify-between gap-4 border-t border-line pt-3">
-              <dt className="text-console-label">Total</dt>
-              <dd className="text-ink">{formatMoney(payLater.pay_now + payLater.pay_later, currency)}</dd>
-            </div>
-            <div className="flex justify-between gap-4">
-              <dt className="flex items-center gap-1.5 text-console-label">
-                <CalendarClock className="size-4" aria-hidden />
-                Pay by check-out, {shortDate(payLater.due_on)}
-              </dt>
-              <dd className="text-ink">{formatMoney(payLater.pay_later, currency)}</dd>
-            </div>
+            <SlipSum label="Total" amount={formatMoney(payLater.pay_now + payLater.pay_later, currency)} />
+            <SlipSum label={`Pay by check-out, ${shortDate(payLater.due_on)}`} amount={formatMoney(payLater.pay_later, currency)} />
           </>
         ) : null}
-        <div
-          className={
-            payLater
-              ? "flex items-baseline justify-between gap-4"
-              : "mt-1 flex items-baseline justify-between gap-4 border-t border-line pt-3"
-          }
-        >
-          <dt className="font-bold text-ink">{payLater ? "Due now" : "Total"}</dt>
-          <dd className="text-[22px] font-bold text-brand">{formatMoney(cart.totals.due_now, currency)}</dd>
-        </div>
-      </dl>
-    </div>
+      </SlipSums>
+    </PriceSlip>
   );
 }

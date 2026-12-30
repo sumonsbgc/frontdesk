@@ -2,6 +2,7 @@ import type { CartLine } from "@/modules/cart/types";
 
 export interface ExtraItem {
   name: string;
+  detail?: string;
   amount: number;
   line: CartLine;
 }
@@ -117,12 +118,32 @@ export interface ApiCheckIn {
   document: CheckInDocument | null;
 }
 
+export type ProtectionImages = Partial<Record<ProtectionChoice, string>>;
+
+export type ItemImages = ProtectionImages & Partial<Record<"pets" | "early_check_in" | "late_check_out", string>>;
+
+export interface ExtrasSelection {
+  protection: ProtectionChoice | null;
+  early_check_in: boolean;
+  late_check_out: boolean;
+  pets: PetRow[];
+}
+
+export interface ExtrasOffer {
+  protection: ProtectionOption[];
+  early_check_in: boolean;
+  late_check_out: boolean;
+  pets: { min: number; max: number } | null;
+}
+
 export interface CheckInExtras {
   earlyCheckIn: { itemId: string; price: number } | null;
   lateCheckOut: { itemId: string; price: number } | null;
+  listedPrice: { early_check_in: number | null; late_check_out: number | null };
   pets: { daily: { itemId: string; price: number }; once: { itemId: string; price: number; name: string; perPet: boolean }[]; booked: number } | null;
   nights: number;
   past: { early_check_in: boolean; late_check_out: boolean };
   taken: { early_check_in: boolean; late_check_out: boolean };
   times: { early_check_in: string | null; late_check_out: string | null };
+  standard: { check_in: string | null; check_out: string | null };
 }

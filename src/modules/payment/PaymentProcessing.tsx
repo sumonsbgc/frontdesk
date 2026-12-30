@@ -6,12 +6,13 @@ import { PaymentTracker } from "./components/PaymentTracker";
 import { paymentHref } from "./utils/paymentHref";
 
 type PaymentProcessingProps = {
+  code: string | null;
   paymentId: string | null;
   quoteId: string | null;
 };
 
-export async function PaymentProcessing({ paymentId, quoteId }: PaymentProcessingProps) {
-  const { selected } = await getSelectedBooking();
+export async function PaymentProcessing({ code, paymentId, quoteId }: PaymentProcessingProps) {
+  const { selected } = await getSelectedBooking(code);
   if (!selected || !paymentId) redirect(PAYMENT_PATH);
 
   return (
@@ -20,8 +21,9 @@ export async function PaymentProcessing({ paymentId, quoteId }: PaymentProcessin
         code={selected.confirmation_code}
         paymentId={paymentId}
         lastStage={quoteId ? "Adding your items" : "Settling your extra night"}
-        receivedHref={paymentHref(PAID_PATH, { paymentId, quoteId })}
+        receivedHref={paymentHref(PAID_PATH, { code: selected.confirmation_code, paymentId, quoteId })}
         failedHref={paymentHref(PAID_PATH, {
+          code: selected.confirmation_code,
           paymentId,
           quoteId,
           failed: true,

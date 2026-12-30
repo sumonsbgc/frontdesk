@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
 import { AppError, ErrorCode } from "@/lib/api/errors/AppError";
 import { serverConfig } from "@/lib/config/config";
@@ -85,6 +86,7 @@ function readSaved(sealed: string | undefined): ClientToken | null {
 
 export async function clientTokenHeaders(): Promise<Record<string, string>> {
 	const { cookies } = await import("next/headers");
+	await io();
 	const token = isFresh(cached)
 		? cached.value
 		: (readSaved((await cookies()).get(APP_TOKEN_COOKIE)?.value)?.value ??

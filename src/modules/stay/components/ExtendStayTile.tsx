@@ -10,6 +10,7 @@ import { runAction } from "@/lib/api/errors/runAction";
 import { OVERVIEW_PATH } from "@/lib/auth/constants";
 import { formatMoney, pluralize } from "@/lib/utils";
 import { extendStay, removeExtension } from "@/modules/cart/actions/cart.actions";
+import { useCartActivityWhile } from "@/modules/cart/cartActivity";
 import { refreshBookedNightsAction } from "../actions/extension.actions";
 import { EXTENSION_PRESETS, MAX_EXTRA_NIGHTS, nightsBetween } from "../stayLengths";
 import type { ExtensionWindow } from "../types";
@@ -68,6 +69,7 @@ export function ExtendStayTile({ code, window, inCart, autoOpen, className, chil
   const [picked, setPicked] = useState<string | null>(inCart?.checkOut ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  useCartActivityWhile(pending);
   const breakpoint = useBreakpoint();
   const { bookedNights, refresh } = useBookedNights(code, window.bookedNights);
   const unavailableDates = Object.fromEntries(bookedNights.map((day) => [day, "unavailable" as const]));
@@ -101,7 +103,12 @@ export function ExtendStayTile({ code, window, inCart, autoOpen, className, chil
   const footer = (
     <div className="flex flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
       <div className="min-w-0 text-start">
-        {closed && window.reason ? (
+        {pending ? (
+          <div className="flex flex-col gap-2" role="status" aria-label="Updating your cart">
+            <span className="h-4 w-44 animate-pulse rounded-full neu-well" />
+            <span className="h-3 w-60 max-w-full animate-pulse rounded-full neu-well" />
+          </div>
+        ) : closed && window.reason ? (
           <p className="text-[14px] text-console-label">{CLOSED_COPY[window.reason]}</p>
         ) : inCart && !changed ? (
           <>
@@ -132,7 +139,7 @@ export function ExtendStayTile({ code, window, inCart, autoOpen, className, chil
         <div className="flex shrink-0 items-center gap-2">
           <Button type="button" variant="secondary" size="md" disabled={pending} onClick={() => run(() => removeExtension(code))}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : <Trash2 aria-hidden />}
-            Remove
+            {pending ? "Removing…" : "Remove"}
           </Button>
           <Button asChild size="md">
             <Link href={OVERVIEW_PATH}>
@@ -144,7 +151,7 @@ export function ExtendStayTile({ code, window, inCart, autoOpen, className, chil
       ) : closed ? null : (
         <Button type="button" size="md" className="shrink-0" disabled={!changed || pending} onClick={() => picked && run(() => extendStay(code, picked))}>
           {pending ? <Loader2 className="animate-spin" aria-hidden /> : <CalendarPlus aria-hidden />}
-          {changed ? `Add ${pluralize(nights, "night", "nights")} to cart` : "Add to cart"}
+          {pending ? "Adding…" : changed ? `Add ${pluralize(nights, "night", "nights")} to cart` : "Add to cart"}
         </Button>
       )}
     </div>

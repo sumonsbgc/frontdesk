@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Clock, MapPin, Phone } from "lucide-react";
 import { formatClock } from "@/lib/utils";
+import { SupportTile } from "@/modules/catalog/components/SupportTile";
 import type { ApiReservation } from "@/modules/reservations/types";
 import { humanize } from "../detailFormat";
 
@@ -53,9 +54,14 @@ export function PropertyCard({ reservation }: { reservation: ApiReservation }) {
           {listing.contact_phone ? (
             <li className="flex gap-3">
               <Phone className="mt-0.5 size-[18px] shrink-0 text-console-label" aria-hidden />
-              <a href={`tel:${listing.contact_phone}`} className="font-semibold text-ink underline-offset-4 hover:underline">
+              <SupportTile
+                channel="call"
+                phone={listing.contact_phone.replace(/[^\d+]/g, "")}
+                code={reservation.confirmation_code}
+                className="font-semibold text-ink underline-offset-4 hover:underline"
+              >
                 Call the front desk
-              </a>
+              </SupportTile>
             </li>
           ) : null}
         </ul>

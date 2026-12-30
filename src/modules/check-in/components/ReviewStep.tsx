@@ -1,15 +1,19 @@
 "use client";
 
-import { formatMoney, pluralize } from "@/lib/utils";
-import { extraItems, itemsTotal, petCount } from "../extras";
-import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInExtras, CheckInStep } from "../types";
+import { cn, formatMoney, pluralize } from "@/lib/utils";
+import { petCount } from "../extras";
+import type { ExtrasPreview } from "../hooks/useExtrasPreview";
+import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInStep, ExtraItem } from "../types";
 import { typeLabel } from "./DocumentStep";
+import { SURFACE } from "./fields";
+import { OrderFolio } from "./OrderFolio";
 
 type ReviewStepProps = {
   checkIn: ApiCheckIn;
   answers: CheckInAnswers;
   document: CheckInDocument | null;
-  extras: CheckInExtras;
+  items: ExtraItem[];
+  preview: ExtrasPreview;
   goTo: (step: CheckInStep) => void;
 };
 
@@ -17,17 +21,16 @@ function yesNo(value: boolean | null | undefined): string {
   return value ? "Yes" : "No";
 }
 
-export function ReviewStep({ checkIn, answers, document, extras, goTo }: ReviewStepProps) {
+export function ReviewStep({ checkIn, answers, document, items, preview, goTo }: ReviewStepProps) {
   const guests = answers.has_guests ? (answers.guests ?? []).filter((guest) => guest.full_name) : [];
   const vehicles = answers.has_vehicles ? (answers.vehicles ?? []).filter((vehicle) => vehicle.plate) : [];
   const pets = petCount(answers);
-  const items = checkIn.form === "full" ? extraItems(answers, extras, checkIn) : [];
   const protection = checkIn.protection.options.find((option) => option.value === answers.protection);
 
   return (
-    <section className="rounded-[28px] neu-card p-5 sm:p-7">
-      <h2 className="text-[19px] font-bold tracking-[-0.01em] text-ink sm:text-[22px]">Check and submit</h2>
-      <p className="mt-1 text-[14px] text-console-label">Make sure everything is right. You can change your contact details, cars and guests later.</p>
+    <section className={cn(SURFACE, "p-4 sm:p-6")}>
+      <h2 className="text-[18px] font-bold tracking-[-0.01em] text-ink sm:text-[20px]">Check and submit</h2>
+      <p className="mt-1 text-[13.5px] text-console-label">Make sure everything is right. After you submit, you can only change the items you still have to pay for.</p>
 
       <dl className="mt-5 divide-y divide-line">
         <Group title="Contact" onEdit={() => goTo("details")}>
@@ -66,20 +69,9 @@ export function ReviewStep({ checkIn, answers, document, extras, goTo }: ReviewS
       </dl>
 
       {items.length ? (
-        <div className="mt-5 rounded-2xl neu-well px-4 py-3.5 text-[14px] leading-snug text-ink">
-          <p className="font-semibold">To pay after you submit</p>
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {items.map((item) => (
-              <li key={item.line.itemId} className="flex justify-between gap-3">
-                <span className="min-w-0 text-console-label">{item.name}</span>
-                <span className="font-medium tabular-nums">{formatMoney(item.amount)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 flex justify-between gap-3 border-t border-line pt-2 font-semibold">
-            <span>Total before taxes</span>
-            <span className="tabular-nums">{formatMoney(itemsTotal(items))}</span>
-          </p>
+        <div className="mt-6 sm:mx-auto sm:max-w-[420px]">
+          <p className="mb-4 text-[16px] font-bold text-ink">To pay after you submit</p>
+          <OrderFolio items={items} preview={preview} />
         </div>
       ) : null}
     </section>

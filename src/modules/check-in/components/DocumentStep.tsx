@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { CircleAlert, CircleCheck, FileText, IdCard, Loader2, RefreshCw, ScanLine, Upload, X } from "lucide-react";
+import { CircleAlert, CircleCheck, FileText, Loader2, RefreshCw, ScanLine, Upload, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { runAction } from "@/lib/api/errors/runAction";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,7 @@ import {
 } from "../actions/check-in.actions";
 import type { StepErrors } from "../validate";
 import type { ApiCheckIn, CheckInAnswers, CheckInDocument, DocumentType } from "../types";
-import { FieldError, StepCard } from "./fields";
+import { FieldError, Select, StepCard } from "./fields";
 
 const POLL_MS = 3000;
 const POLL_LIMIT = 20;
@@ -117,32 +117,15 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
       title={afterSubmit ? "Upload a new photo ID" : "Photo ID"}
       description="Upload a valid government-issued photo ID: a driving license, passport or national ID card. The name should match the booking."
     >
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-[15px] font-semibold text-ink">Type of ID</legend>
-        <div className="mt-1 grid gap-2 sm:grid-cols-3">
-          {checkIn.requirements.document_types.map((option) => {
-            const selected = answers.document_type === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                disabled={uploading || (Boolean(document) && !replaceable)}
-                onClick={() => update({ document_type: option.value })}
-                className={cn(
-                  "flex h-12 cursor-pointer items-center gap-2.5 rounded-2xl px-4 text-left text-[14px] font-semibold transition-[box-shadow] disabled:cursor-default disabled:opacity-60",
-                  "outline-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                  selected ? "bg-console text-ink shadow-key-pressed ring-2 ring-brand/70" : "key-surface text-ink shadow-key-sm hover:shadow-key",
-                )}
-              >
-                <IdCard className="size-4 shrink-0" aria-hidden />
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
+      <Select
+        label="Type of ID"
+        value={answers.document_type}
+        onChange={(value) => update({ document_type: checkIn.requirements.document_types.find((option) => option.value === value)?.value ?? null })}
+        placeholder="Choose the type of ID"
+        options={checkIn.requirements.document_types}
+        invalid={Boolean(errors.document) && !answers.document_type}
+        disabled={uploading || (Boolean(document) && !replaceable)}
+      />
 
       {rejected ? (
         <Notice tone="error" icon={CircleAlert}>
@@ -151,8 +134,8 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
       ) : null}
 
       {document && !rejected ? (
-        <div className="flex items-center gap-4 rounded-2xl neu-well p-3 sm:p-4">
-          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl neu-well">
+        <div className="flex items-center gap-4 rounded-2xl neu-well p-3">
+          <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl key-surface">
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt="Your ID" className="size-full object-cover" />
@@ -206,12 +189,14 @@ export function DocumentStep({ code, checkIn, answers, update, document, setDocu
           <label
             htmlFor="check-in-id-file"
             className={cn(
-              "flex flex-col items-center justify-center gap-2 rounded-[24px] px-4 py-8 text-center transition-[box-shadow]",
-              uploading || !answers.document_type ? "cursor-default neu-well text-mist" : "cursor-pointer neu-well text-ink hover:ring-2 hover:ring-brand/40",
-              errors.document && !document ? "ring-2 ring-brand" : null,
+              "flex flex-col items-center justify-center gap-1.5 rounded-2xl neu-well px-4 py-7 text-center transition-shadow",
+              uploading || !answers.document_type ? "cursor-default text-mist" : "cursor-pointer text-ink hover:text-brand",
+              errors.document && !document ? "outline-2 outline-brand" : null,
             )}
           >
-            {uploading ? <Loader2 className="size-6 animate-spin" aria-hidden /> : <Upload className="size-6" aria-hidden />}
+            <span className="mb-1 flex size-12 items-center justify-center rounded-full key-surface shadow-key-sm">
+              {uploading ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Upload className="size-5" aria-hidden />}
+            </span>
             <span className="text-[15px] font-semibold">{uploading ? "Uploading your ID" : document ? "Upload a different photo" : "Take or choose a photo"}</span>
             <span className="text-[13px] text-console-label">
               {answers.document_type ? `JPG, PNG, WEBP, HEIC or PDF, up to ${maxMb} MB` : "Choose the type of ID first"}
@@ -251,7 +236,7 @@ function StatusLine({ icon: Icon, tone, spin, children }: { icon: typeof CircleC
 
 function Notice({ tone, icon: Icon, children }: { tone: "warn" | "error"; icon: typeof CircleAlert; children: React.ReactNode }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={cn("flex items-start gap-2.5 rounded-2xl px-4 py-3 text-[13.5px] leading-snug", tone === "error" ? "neu-well text-brand-deep" : "neu-well text-warn")}>
+    <div role={tone === "error" ? "alert" : "status"} className={cn("flex items-start gap-2.5 rounded-2xl neu-well px-3.5 py-3 text-[13px] leading-snug", tone === "error" ? "text-brand-deep" : "text-warn")}>
       <Icon className="mt-px size-4 shrink-0" aria-hidden />
       <div className="flex flex-col">{children}</div>
     </div>

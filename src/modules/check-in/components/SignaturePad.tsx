@@ -107,8 +107,8 @@ export function SignaturePad({ value, onChange, invalid, disabled }: SignaturePa
     <div className="flex flex-col gap-2">
       <div
         className={cn(
-          "relative overflow-hidden rounded-[24px] shadow-well bg-[repeating-linear-gradient(0deg,transparent,transparent_47px,rgb(23_23_37/0.06)_47px,rgb(23_23_37/0.06)_48px),var(--color-console)]",
-          invalid && !hasInk ? "ring-2 ring-brand" : null,
+          "relative overflow-hidden rounded-2xl neu-well",
+          invalid && !hasInk ? "outline-2 outline-brand" : null,
         )}
       >
         <canvas
@@ -120,7 +120,7 @@ export function SignaturePad({ value, onChange, invalid, disabled }: SignaturePa
           onPointerUp={end}
           onPointerLeave={end}
           onPointerCancel={end}
-          className={cn("block h-[190px] w-full touch-none bg-transparent sm:h-[210px]", disabled ? "cursor-default" : "cursor-crosshair")}
+          className={cn("block h-[180px] w-full touch-none bg-transparent sm:h-[200px]", disabled ? "cursor-default" : "cursor-crosshair")}
         />
         {hasInk ? null : (
           <span className="pointer-events-none absolute inset-x-0 bottom-[34%] text-center text-[14px] text-mist">Draw your signature here</span>

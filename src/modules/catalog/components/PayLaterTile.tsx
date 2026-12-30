@@ -7,9 +7,11 @@ import { Dialog } from "radix-ui";
 import { CalendarClock, Loader2, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { runAction } from "@/lib/api/errors/runAction";
-import { OVERVIEW_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
+import { OVERVIEW_PATH } from "@/lib/auth/constants";
+import { payHref } from "@/modules/payment/utils/payHref";
 import { formatMoney } from "@/lib/utils";
 import { choosePayLater } from "@/modules/cart/actions/cart.actions";
+import { useCartActivityWhile } from "@/modules/cart/cartActivity";
 import type { ApiPayLaterOffer, ApiPayLaterPlan } from "@/modules/reservations/types";
 
 type PayLaterTileProps = {
@@ -31,7 +33,7 @@ function dueTime(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Phoenix" }).format(new Date(iso));
 }
 
-function PlanState({ plan }: { plan: ApiPayLaterPlan }) {
+function PlanState({ code, plan }: { code: string; plan: ApiPayLaterPlan }) {
   const currency = plan.currency.toUpperCase();
 
   if (plan.status !== "active" || plan.remaining <= 0) {
@@ -59,7 +61,7 @@ function PlanState({ plan }: { plan: ApiPayLaterPlan }) {
         </div>
       </dl>
       <Button asChild size="lg">
-        <a href={PAYMENT_PATH}>Pay {formatMoney(plan.remaining, currency)} now</a>
+        <a href={payHref(code)}>Pay {formatMoney(plan.remaining, currency)} now</a>
       </Button>
     </div>
   );
@@ -69,6 +71,7 @@ export function PayLaterTile({ code, imageUrl, offer, plan, inCart, cartHasOther
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  useCartActivityWhile(pending);
   const available = offer.state === "available";
 
   function choose() {
@@ -113,7 +116,7 @@ export function PayLaterTile({ code, imageUrl, offer, plan, inCart, cartHasOther
             </div>
 
             {plan ? (
-              <PlanState plan={plan} />
+              <PlanState code={code} plan={plan} />
             ) : available ? (
               <div className="flex flex-col gap-4">
                 <dl className="flex flex-col gap-2 rounded-2xl neu-well p-4 text-[14.5px]">

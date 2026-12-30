@@ -2,14 +2,13 @@
 
 import { Fragment, useState } from "react";
 import { Dialog } from "radix-ui";
-import { CarFront, Plus, TriangleAlert, Trash2 } from "lucide-react";
+import { CarFront, Check, Minus, PawPrint, Plus, TriangleAlert, Trash2, X } from "lucide-react";
 import { Button } from "@/components/frontdesk/Button";
 import { cn, formatClock, formatMoney, pluralize } from "@/lib/utils";
-import { SUPPORT_PHONE } from "@/modules/catalog/addons";
 import { CHECK_IN_FLOW, type CheckInFlowStep } from "@/modules/catalog/flows";
 import type { StepErrors } from "../validate";
 import type { ApiCheckIn, CheckInAnswers, CheckInExtras, GuestRow, PetRow, VehicleRow } from "../types";
-import { FieldError, Input, StepCard, YesNo } from "./fields";
+import { FieldError, Input, Select, StepCard, YesNo } from "./fields";
 
 type Update = (changes: Partial<CheckInAnswers>) => void;
 
@@ -49,14 +48,14 @@ export function VehicleFields({ answers, update, errors, required, max }: { answ
         error={errors.has_vehicles}
         hint={required ? "Every car parked at this property must be registered." : undefined}
       />
-      <p className="flex items-start gap-2 rounded-2xl neu-well px-4 py-3 text-[13.5px] leading-snug text-warn">
+      <p className="flex items-start gap-2 text-[13px] leading-snug text-warn">
         <TriangleAlert className="mt-px size-4 shrink-0" aria-hidden />
         Unregistered cars will be towed at the owner&apos;s expense.
       </p>
       {answers.has_vehicles ? (
         <div className="flex flex-col gap-3">
           {vehicles.map((vehicle, index) => (
-            <div key={index} className="rounded-2xl neu-well p-4">
+            <div key={index} className="rounded-2xl key-surface p-3.5 shadow-key-sm">
               <div className="mb-3 flex items-center justify-between">
                 <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
                   <CarFront className="size-4 text-console-label" aria-hidden />
@@ -96,7 +95,7 @@ export function GuestFields({ answers, update, errors, max }: { answers: CheckIn
       {answers.has_guests ? (
         <div className="flex flex-col gap-3">
           {guests.map((guest, index) => (
-            <div key={index} className="rounded-2xl neu-well p-4">
+            <div key={index} className="rounded-2xl key-surface p-3.5 shadow-key-sm">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-[14px] font-semibold text-ink">{ordinal(index)} guest</span>
                 {index > 0 ? <RemoveRow label={`Remove the ${ordinal(index)} guest`} onClick={() => setGuests(guests.filter((_, at) => at !== index))} /> : null}
@@ -140,24 +139,15 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
       {answers.has_pets ? (
         <div className="flex flex-col gap-3">
           {pets.map((pet, index) => (
-            <div key={index} className="flex items-end gap-3 rounded-2xl neu-well p-4">
-              <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="text-[13px] font-semibold text-ink">{ordinal(index)} pet</span>
-                <select
-                  value={pet.type ?? ""}
-                  onChange={(event) => setPets(pets.map((row, at) => (at === index ? { type: event.target.value || null } : row)))}
-                  aria-invalid={errors[`pets.${index}.type`] ? true : undefined}
-                  className="h-12 w-full cursor-pointer rounded-2xl neu-well px-4 text-base text-ink outline-none focus:ring-2 focus:ring-brand/40 aria-invalid:ring-2 aria-invalid:ring-brand"
-                >
-                  <option value="">Choose a pet type</option>
-                  {checkIn.pet_types.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
-                <FieldError message={errors[`pets.${index}.type`]} />
-              </label>
+            <div key={index} className="flex items-end gap-3 rounded-2xl key-surface p-3.5 shadow-key-sm">
+              <Select
+                label={`${ordinal(index)} pet`}
+                value={pet.type}
+                onChange={(type) => setPets(pets.map((row, at) => (at === index ? { type } : row)))}
+                placeholder="Choose a pet type"
+                options={checkIn.pet_types.map((type) => ({ value: type, label: type }))}
+                error={errors[`pets.${index}.type`]}
+              />
               {index > 0 ? <RemoveRow label={`Remove the ${ordinal(index)} pet`} onClick={() => setPets(pets.filter((_, at) => at !== index))} /> : null}
             </div>
           ))}
@@ -180,22 +170,34 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
       <Dialog.Root open={confirming} onOpenChange={setConfirming}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-[rgb(15_15_25/0.45)]" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 animate-rise rounded-[28px] key-surface p-6 shadow-2xl focus-visible:outline-none">
-            <Dialog.Title className="text-xl font-bold text-ink">No pets on this stay?</Dialog.Title>
-            <Dialog.Description className="mt-2 text-[14.5px] leading-relaxed text-console-label">
-              Register every pet and pay the pet fee. Unregistered pets can lead to an early check-out without a refund.
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-[560px] -translate-x-1/2 -translate-y-1/2 animate-rise rounded-[32px] key-surface px-6 pt-12 pb-9 text-center shadow-2xl focus-visible:outline-none sm:px-10">
+            <Dialog.Close asChild>
+              <button type="button" aria-label="Close" className="absolute top-4 right-4 flex size-10 cursor-pointer items-center justify-center rounded-full text-console-label hover:bg-white/60 hover:text-brand">
+                <X className="size-5" aria-hidden />
+              </button>
+            </Dialog.Close>
+            <span className="mx-auto flex size-28 items-center justify-center rounded-full bg-brand/10 text-brand">
+              <PawPrint className="size-14" aria-hidden />
+            </span>
+            <Dialog.Title className="mt-6 text-3xl font-bold text-ink">Please confirm your selection</Dialog.Title>
+            <Dialog.Description className="mx-auto mt-3 max-w-[440px] text-lg leading-relaxed text-ink/80">
+              Please register pets with the required fee to avoid an early check-out without a refund.
             </Dialog.Description>
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="mt-8 flex flex-col-reverse justify-center gap-3 sm:flex-row">
               <Dialog.Close asChild>
-                <Button variant="secondary">Go back</Button>
+                <Button variant="secondary" size="lg" className="text-base">
+                  Edit selection
+                </Button>
               </Dialog.Close>
               <Button
+                size="lg"
+                className="text-base"
                 onClick={() => {
                   update({ has_pets: false, no_pets_confirmed: true, pets: [] });
                   setConfirming(false);
                 }}
               >
-                I&apos;m not bringing pets
+                Confirm no pet
               </Button>
             </div>
           </Dialog.Content>
@@ -207,48 +209,51 @@ function PetFields({ checkIn, answers, update, errors, extras }: DetailsStepProp
 
 type TimeChoiceProps = {
   label: string;
+  keepDetail: string | null;
   value: boolean | null | undefined;
   onChange: (value: boolean) => void;
   error?: string;
   price: number | null;
   offer: string | null;
-  taken: string | null;
+  confirm: boolean;
+  item: string;
+  notice?: string | null;
   purchased: boolean;
   purchasedText: string;
 };
 
 function SettledChoice({ label, tone, children }: { label: string; tone: string; children: React.ReactNode }) {
+  const added = tone === "text-done";
+
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[15px] font-semibold text-ink">{label}</span>
-      <span className={cn("text-[13.5px] font-medium", tone)}>{children}</span>
+    <div className={cn("flex items-center gap-3 rounded-2xl neu-well p-3.5")}>
+      <span aria-hidden className={cn("flex size-5 shrink-0 items-center justify-center rounded-full", added ? "bg-done text-white" : "bg-line text-console-label")}>
+        {added ? <Check className="size-3" strokeWidth={3.5} /> : <Minus className="size-3" strokeWidth={3.5} />}
+      </span>
+      <span className="flex flex-col gap-0.5">
+        <span className="text-[14.5px] font-semibold text-ink">{label}</span>
+        <span className={cn("text-[13px]", tone)}>{children}</span>
+      </span>
     </div>
   );
 }
 
-function timeHint(price: number | null, offer: string | null): string {
-  if (!price) return "Subject to availability. Our team will confirm.";
+function timeHint(price: number | null, offer: string | null, confirm: boolean): string {
+  if (!price) return "Subject to availability. Our team will confirm it and the price with you.";
+  if (confirm) return `${offer ? `${offer}. ` : ""}Subject to availability. Our team will confirm it and add ${formatMoney(price)} to your booking.`;
   const cost = `${formatMoney(price)}, added to your order after check-in.`;
   return offer ? `${offer}. ${cost}` : cost;
 }
 
-function TimeChoice({ label, value, onChange, error, price, offer, taken, purchased, purchasedText }: TimeChoiceProps) {
+function exactMoney(amount: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+}
+
+function TimeChoice({ label, keepDetail, value, onChange, error, price, offer, confirm, item, notice, purchased, purchasedText }: TimeChoiceProps) {
   if (purchased) {
     return (
       <SettledChoice label={label} tone="text-done">
         {purchasedText}
-      </SettledChoice>
-    );
-  }
-
-  if (taken) {
-    return (
-      <SettledChoice label={label} tone="text-console-label">
-        {taken}{" "}
-        <a href={`tel:${SUPPORT_PHONE}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-          Call us
-        </a>{" "}
-        and we will try to help.
       </SettledChoice>
     );
   }
@@ -259,7 +264,9 @@ function TimeChoice({ label, value, onChange, error, price, offer, taken, purcha
       value={value}
       onChange={onChange}
       error={error}
-      hint={timeHint(price, offer)}
+      hint={notice ?? timeHint(price, offer, confirm)}
+      yes={{ title: item, badge: price ? `+${formatMoney(price)}` : undefined, detail: offer ?? "Subject to availability" }}
+      no={{ title: "Standard time", detail: keepDetail }}
     />
   );
 }
@@ -279,24 +286,30 @@ function ExtraField({ step, ...props }: DetailsStepProps & { step: Exclude<Check
   return step === "early_check_in" ? (
     <TimeChoice
       label="Do you plan to check in early?"
+      keepDetail={extras.standard.check_in ? `Check in from ${formatClock(extras.standard.check_in)}` : null}
+      item="Early check-in"
+      notice={extras.listedPrice.early_check_in ? `An extra charge of ${exactMoney(extras.listedPrice.early_check_in)} will apply for Check-In’s before ${formatClock(extras.standard.check_in) ?? "the standard check-in time"}.` : null}
       value={answers.early_check_in}
       onChange={(early_check_in) => update({ early_check_in })}
       error={errors.early_check_in}
-      price={extras.earlyCheckIn?.price ?? null}
+      price={extras.listedPrice.early_check_in}
       offer={extras.times.early_check_in ? `Arrive from ${formatClock(extras.times.early_check_in)}` : null}
-      taken={extras.taken.early_check_in ? "Early check-in is not free that day." : null}
+      confirm={extras.past.early_check_in}
       purchased={checkIn.purchased.early_check_in}
       purchasedText="Early check-in is already on your booking."
     />
   ) : (
     <TimeChoice
       label="Do you plan to check out late?"
+      keepDetail={extras.standard.check_out ? `Check out by ${formatClock(extras.standard.check_out)}` : null}
+      item="Late check-out"
+      notice={`Late Check-Out is available until ${formatClock(extras.times.late_check_out) ?? "the late check-out time"}, as our standard check-out time is ${formatClock(extras.standard.check_out) ?? "set for this stay"}.${extras.listedPrice.late_check_out ? ` An extra charge of ${exactMoney(extras.listedPrice.late_check_out)} will apply.` : ""}`}
       value={answers.late_check_out}
       onChange={(late_check_out) => update({ late_check_out })}
       error={errors.late_check_out}
-      price={extras.lateCheckOut?.price ?? null}
+      price={extras.listedPrice.late_check_out}
       offer={extras.times.late_check_out ? `Stay until ${formatClock(extras.times.late_check_out)}` : null}
-      taken={extras.taken.late_check_out ? "Late check-out is not free that day." : null}
+      confirm={extras.past.late_check_out}
       purchased={checkIn.purchased.late_check_out}
       purchasedText="Late check-out is already on your booking."
     />
@@ -314,7 +327,7 @@ export function DetailsStep(props: DetailsStepProps) {
     );
   }
 
-  const shown = CHECK_IN_FLOW.filter((step) => step !== "protection").filter((step) => step === "pets" || checkIn.purchased[step] || props.extras.taken[step] || !props.extras.past[step]);
+  const shown = CHECK_IN_FLOW.filter((step) => step !== "protection");
 
   return (
     <div className="flex flex-col gap-5">
@@ -328,7 +341,7 @@ export function DetailsStep(props: DetailsStepProps) {
         <GuestFields answers={answers} update={update} errors={errors} max={checkIn.requirements.max_guests} />
       </StepCard>
 
-      <StepCard title="Arrival, departure and pets">
+      <StepCard title="Pets, arrival and departure">
         {shown.map((step, at) => (
           <Fragment key={step}>
             {at > 0 ? <Divider /> : null}

@@ -1,8 +1,10 @@
-import { Check } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ApiCheckInDetails, ArrivalState, IdReview } from "@/modules/reservations/types";
+import type { ApiCheckInDetails, ApiChecklistItem, ArrivalState, IdReview } from "@/modules/reservations/types";
 
-type Step = { label: string; done: boolean; note: string };
+type Tone = "todo" | "waiting" | "problem" | "done";
+
+type Step = { label: string; done: boolean; note: string; tone?: Tone };
 
 const ID_NOTES: Record<IdReview, string> = {
   approved: "Approved",
@@ -21,18 +23,49 @@ function idNote(details: ApiCheckInDetails): string {
   return details.id_document.submitted ? ID_NOTES.pending : "Not submitted";
 }
 
-function stepsOf(details: ApiCheckInDetails): Step[] {
+function protectionStep(details: ApiCheckInDetails, item: ApiChecklistItem | undefined): Step {
+  if (details.security_deposit_held) return { label: "Damage protection", done: true, note: "Deposit held" };
+  if (item?.state === "done") return { label: "Damage protection", done: true, note: "Waiver paid" };
+  return { label: "Damage protection", done: false, note: item?.state === "todo" ? "Not paid yet" : "Not set up" };
+}
+
+function idTone(details: ApiCheckInDetails): Tone {
+  const { review, submitted } = details.id_document;
+  if (review === "approved") return "done";
+  if (review === "rejected") return "problem";
+  return review === "pending" || submitted ? "waiting" : "todo";
+}
+
+function toneOf(step: Step): Tone {
+  return step.tone ?? (step.done ? "done" : "todo");
+}
+
+const BADGE: Record<Tone, string> = {
+  done: "bg-done text-white shadow-pilot-green",
+  waiting: "bg-review text-white shadow-pilot-amber",
+  problem: "bg-brand text-white shadow-pilot-red",
+  todo: "neu-well text-mist",
+};
+
+const NOTE: Record<Tone, string> = {
+  done: "text-done",
+  waiting: "text-review",
+  problem: "text-brand",
+  todo: "text-console-label",
+};
+
+function stepsOf(details: ApiCheckInDetails, protection: ApiChecklistItem | undefined): Step[] {
   return [
     { label: "Check-in form", done: details.form_submitted, note: details.form_submitted ? "Submitted" : "Not submitted" },
-    { label: "Photo ID", done: details.id_document.review === "approved", note: idNote(details) },
+    { label: "Photo ID", done: details.id_document.review === "approved", note: idNote(details), tone: idTone(details) },
     { label: "Agreement", done: details.agreement_signed, note: details.agreement_signed ? "Signed" : "Not signed" },
-    { label: "Security deposit", done: details.security_deposit_held, note: details.security_deposit_held ? "Held" : "Not held" },
+    protectionStep(details, protection),
     { label: "Checked in", done: details.arrival !== "expected", note: ARRIVAL_NOTES[details.arrival] },
   ];
 }
 
-export function ArrivalTrack({ details }: { details: ApiCheckInDetails }) {
-  const steps = stepsOf(details);
+export function ArrivalTrack({ details, protection }: { details: ApiCheckInDetails; protection?: ApiChecklistItem }) {
+  const steps = stepsOf(details, protection);
   const completed = steps.filter((step) => step.done).length;
 
   return (
@@ -58,19 +91,17 @@ export function ArrivalTrack({ details }: { details: ApiCheckInDetails }) {
                 )}
               />
             ) : null}
-            <span
-              className={cn(
-                "relative flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold",
-                step.done ? "bg-done text-white shadow-pilot-green" : "neu-well text-mist",
-              )}
-            >
-              {step.done ? <Check className="size-4" strokeWidth={3} aria-hidden /> : index + 1}
+            <span className={cn("relative flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold", BADGE[toneOf(step)])}>
+              {toneOf(step) === "done" ? <Check className="size-4" strokeWidth={3} aria-hidden /> : null}
+              {toneOf(step) === "waiting" ? <Clock className="size-4" strokeWidth={2.5} aria-hidden /> : null}
+              {toneOf(step) === "problem" ? <X className="size-4" strokeWidth={3} aria-hidden /> : null}
+              {toneOf(step) === "todo" ? index + 1 : null}
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[14px] font-semibold text-ink">{step.label}</span>
-              <span className={cn("text-[12.5px]", step.done ? "text-done" : "text-console-label")}>{step.note}</span>
+              <span className={cn("text-[12.5px]", NOTE[toneOf(step)])}>{step.note}</span>
             </span>
-            <span className="sr-only">{step.done ? "Done" : "To do"}</span>
+            <span className="sr-only">{step.done ? "Done" : toneOf(step) === "waiting" ? "Waiting" : "To do"}</span>
           </li>
         ))}
       </ol>

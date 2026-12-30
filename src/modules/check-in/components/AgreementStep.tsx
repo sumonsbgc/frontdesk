@@ -69,7 +69,7 @@ export function AgreementStep({ checkIn, answers, update, signature, setSignatur
         <CheckRow checked={Boolean(answers.all_basic_rules) && allAccepted} onChange={setAll} invalid={Boolean(errors.all_basic_rules)} strong>
           I have checked all the basic rules
         </CheckRow>
-        <div className="flex flex-col gap-1 rounded-2xl neu-well p-3 sm:p-4">
+        <div className="flex flex-col">
           {checkIn.house_rules.map((rule) => (
             <CheckRow key={rule.key} checked={Boolean(accepted[rule.key])} onChange={(value) => setRule(rule.key, value)} invalid={Boolean(errors.house_rules)}>
               {rule.label}
@@ -90,7 +90,7 @@ export function AgreementStep({ checkIn, answers, update, signature, setSignatur
 
       {checkIn.agreement ? (
         <StepCard title={checkIn.agreement.title} description="Read the agreement, then sign below.">
-          <div className="rounded-2xl neu-well p-4 sm:p-5">
+          <div className="rounded-2xl neu-well p-3.5 sm:p-4">
             <AgreementText agreement={checkIn.agreement} expanded={expanded} />
           </div>
           <button

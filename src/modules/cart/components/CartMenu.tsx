@@ -6,6 +6,7 @@ import { CartPlusIcon } from "@/components/frontdesk/CartPlusIcon";
 import { Button } from "@/components/frontdesk/Button";
 import { OVERVIEW_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { cn, formatMoney } from "@/lib/utils";
+import { useCartActivity } from "../cartActivity";
 
 export type CartMenuLine = {
   key: string;
@@ -24,6 +25,8 @@ type CartMenuProps = {
 };
 
 export function CartMenu({ count, lines, tax, dueNow, currency, expired }: CartMenuProps) {
+  const busy = useCartActivity();
+
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -31,7 +34,9 @@ export function CartMenu({ count, lines, tax, dueNow, currency, expired }: CartM
         className="relative flex size-14 shrink-0 cursor-pointer items-center justify-center rounded-full key-surface shadow-key outline-hidden transition-[box-shadow,transform] duration-200 hover:shadow-key-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97] active:shadow-key-pressed data-[state=open]:shadow-key-pressed"
       >
         <CartPlusIcon className="size-7 translate-x-px text-[#ee2751]" aria-hidden />
-        {count > 0 ? (
+        {busy ? (
+          <span aria-hidden className="absolute -top-0.5 -right-0.5 h-[22px] min-w-[22px] animate-pulse rounded-full bg-brand/70 shadow-pilot-red" />
+        ) : count > 0 ? (
           <span className="absolute -top-0.5 -right-0.5 flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white tabular-nums shadow-pilot-red">
             {count}
           </span>
@@ -55,6 +60,13 @@ export function CartMenu({ count, lines, tax, dueNow, currency, expired }: CartM
                   <Link href={OVERVIEW_PATH}>See what was in it</Link>
                 </Button>
               </Popover.Close>
+            </div>
+          ) : busy ? (
+            <div className="mt-3 flex flex-col gap-2" role="status" aria-label="Updating your cart">
+              {[0, 1].map((row) => (
+                <span key={row} className="h-14 animate-pulse rounded-2xl neu-well" />
+              ))}
+              <span className="mt-2 h-6 w-32 animate-pulse self-end rounded-full neu-well" />
             </div>
           ) : lines.length === 0 ? (
             <p className="mt-3 rounded-2xl neu-well px-4 py-5 text-center text-[14px] text-console-label">

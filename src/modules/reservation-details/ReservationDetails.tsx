@@ -70,7 +70,7 @@ export async function ReservationDetails({ code }: { code: string }) {
         </section>
       ) : null}
 
-      <ArrivalTrack details={reservation.check_in_details} />
+      <ArrivalTrack details={reservation.check_in_details} protection={reservation.checklist.find((item) => item.key === "protection")} />
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5">

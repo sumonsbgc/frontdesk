@@ -1,59 +1,51 @@
 import { CreditCard, Receipt } from "lucide-react";
+import { PriceSlip, SlipItem, SlipItems, SlipSum, SlipSums, SlipTotal } from "@/components/frontdesk/PriceSlip";
 import { cn, formatMoney } from "@/lib/utils";
 import type { ApiReservation } from "@/modules/reservations/types";
 import { TONE_CLASSES, dateTime, humanize, paymentKind, paymentState } from "../detailFormat";
 import { InfoSection } from "./InfoSection";
+import { StayFareRow } from "./StayFareRow";
+
+const ACCOMMODATION_TYPE = "AF";
 
 export function ChargesSection({ reservation }: { reservation: ApiReservation }) {
   const currency = reservation.currency.toUpperCase();
-  const charges = reservation.invoice_items.filter((item) => !item.is_tax);
+  const stay = reservation.invoice_items.filter((item) => item.normal_type === ACCOMMODATION_TYPE);
+  const charges = reservation.invoice_items.filter((item) => !item.is_tax && item.normal_type !== ACCOMMODATION_TYPE);
   const taxes = reservation.invoice_items.filter((item) => item.is_tax);
   const { money } = reservation;
   const due = money.balance_due > 0;
 
   return (
     <InfoSection id="charges-heading" title="Charges">
-      <dl className="mt-4 flex flex-col gap-2.5 text-[14.5px] tabular-nums">
-        {charges.map((item) => (
-          <div key={item.id} className="flex justify-between gap-4">
-            <dt className="text-console-label">{item.title}</dt>
-            <dd className="text-ink">{formatMoney(item.amount, currency)}</dd>
-          </div>
-        ))}
-        {taxes.length > 1 ? (
-          taxes.map((item) => (
-            <div key={item.id} className="flex justify-between gap-4">
-              <dt className="text-console-label">{item.title}</dt>
-              <dd className="text-ink">{formatMoney(item.amount, currency)}</dd>
-            </div>
-          ))
-        ) : money.total_tax > 0 ? (
-          <div className="flex justify-between gap-4">
-            <dt className="text-console-label">Taxes</dt>
-            <dd className="text-ink">{formatMoney(money.total_tax, currency)}</dd>
-          </div>
-        ) : null}
-        <div className="mt-1 flex justify-between gap-4 border-t border-line pt-3 font-semibold">
-          <dt className="text-ink">Total</dt>
-          <dd className="text-ink">{formatMoney(money.total_price, currency)}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-console-label">Paid</dt>
-          <dd className="text-ink">{formatMoney(money.total_paid, currency)}</dd>
-        </div>
-        {money.overpaid > 0 ? (
-          <div className="flex justify-between gap-4">
-            <dt className="text-console-label">Paid over the total</dt>
-            <dd className="text-ink">{formatMoney(money.overpaid, currency)}</dd>
-          </div>
-        ) : null}
-        <div className="mt-1 flex items-baseline justify-between gap-4 rounded-2xl neu-well px-4 py-3">
-          <dt className="font-semibold text-ink">{due ? "Balance due" : "Balance"}</dt>
-          <dd className={due ? "font-display text-[22px] text-brand" : "font-semibold text-done"}>
-            {due ? formatMoney(money.balance_due, currency) : "Paid in full"}
-          </dd>
-        </div>
-      </dl>
+      <div className="mt-5">
+        <PriceSlip
+          footer={
+            <SlipTotal
+              label={due ? "Balance due" : "Balance"}
+              amount={due ? formatMoney(money.balance_due, currency) : "Paid in full"}
+              tone={due ? "brand" : "done"}
+            />
+          }
+        >
+          <SlipItems>
+            {stay.length ? <StayFareRow items={stay} currency={currency} /> : null}
+            {charges.map((item) => (
+              <SlipItem key={item.id} name={item.title} amount={formatMoney(item.amount, currency)} />
+            ))}
+          </SlipItems>
+          <SlipSums>
+            {taxes.length > 1 ? (
+              taxes.map((item) => <SlipSum key={item.id} label={item.title} amount={formatMoney(item.amount, currency)} />)
+            ) : money.total_tax > 0 ? (
+              <SlipSum label="Taxes" amount={formatMoney(money.total_tax, currency)} />
+            ) : null}
+            <SlipSum label="Total" amount={formatMoney(money.total_price, currency)} />
+            <SlipSum label="Paid" amount={formatMoney(money.total_paid, currency)} />
+            {money.overpaid > 0 ? <SlipSum label="Paid over the total" amount={formatMoney(money.overpaid, currency)} /> : null}
+          </SlipSums>
+        </PriceSlip>
+      </div>
     </InfoSection>
   );
 }

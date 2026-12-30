@@ -13,6 +13,10 @@ function toPmsError(failure: FailureResponse): AppError {
   return new AppError(ErrorCode.SERVICE_UNAVAILABLE, UNAVAILABLE, { status: failure.status, cause: failure.data });
 }
 
-export function callPmsApi<T>(context: string, request: Promise<ResponseData<T>>): Promise<T> {
-  return settle(context, request, toPmsError);
+export function callPmsApi<T>(
+  context: string,
+  request: Promise<ResponseData<T>>,
+  expectedStatuses?: ReadonlySet<number>,
+): Promise<T> {
+  return settle(context, request, toPmsError, expectedStatuses);
 }

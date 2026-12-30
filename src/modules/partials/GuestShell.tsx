@@ -1,9 +1,11 @@
 import { Suspense, type ReactNode } from "react";
+import { CartActivityBar } from "@/modules/cart/components/CartActivityBar";
 import { GuestHeader, GuestHeaderFallback } from "./GuestHeader";
 
 export function GuestShell({ children }: { children: ReactNode }) {
   return (
     <>
+      <CartActivityBar />
       <Suspense fallback={<GuestHeaderFallback />}>
         <GuestHeader />
       </Suspense>

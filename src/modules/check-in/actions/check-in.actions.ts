@@ -5,11 +5,13 @@ import { z } from "zod";
 import type { CartLine } from "@/modules/cart/types";
 import { AppError, ErrorCode, type ActionResult } from "@/lib/api/errors/AppError";
 import { toFailure, toInvalidInput } from "@/lib/api/errors/actionResult";
-import { GUEST_HOME_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
-import { cartContents, getCart, saveCart } from "@/modules/cart/services/cart.service";
+import { GUEST_HOME_PATH } from "@/lib/auth/constants";
+import { payHref } from "@/modules/payment/utils/payHref";
+import { cartContents, getCart, previewQuote, saveCart, type QuotePreview } from "@/modules/cart/services/cart.service";
 import { getAddOns } from "@/modules/catalog/services/catalog.service";
 import { getReservation } from "@/modules/reservations/services/reservations.service";
-import { checkInExtras, extraItems, protectionItem } from "../extras";
+import { depositHref } from "@/modules/deposit/depositHref";
+import { canChangeCheckInItems, changedAnswers, checkInExtras, checkInItemIds, depositToHold, extraItems, extrasOffer, fitSelection, protectionItem, selectedItems, waiverInstead } from "../extras";
 import {
   discardCheckInDocument,
   downloadCheckInAgreement,
@@ -21,9 +23,10 @@ import {
   uploadCheckInDocument,
   applyCheckInDocumentType,
 } from "../services/check-in.service";
-import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInStep, DocumentType } from "../types";
+import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInStep, DocumentType, ExtraItem, ExtrasSelection } from "../types";
 
 const MAX_LINES = 10;
+const PAY_LATER_FIRST = "Your order has a Pay Later plan. Pay for it or remove it first, then come back to pay for these items.";
 const MAYBE_SUBMITTED = new Set<ErrorCode>([
   ErrorCode.CONFLICT,
   ErrorCode.NETWORK_ERROR,
@@ -77,44 +80,99 @@ async function submitOnce(code: string, answers: CheckInAnswers, signature: stri
   }
 }
 
+type Cart = Awaited<ReturnType<typeof getCart>>;
+
+async function fillCart(code: string, cart: Cart, items: ExtraItem[], replacing = new Set<string>()): Promise<number> {
+  const current = cartContents(cart);
+  if (current.payLater) {
+    throw new AppError(ErrorCode.CONFLICT, PAY_LATER_FIRST);
+  }
+
+  const lines = items.map((item) => item.line);
+  const added = new Set(lines.map((line) => line.itemId));
+  const merged = [...current.lines.filter((line) => !added.has(line.itemId) && !replacing.has(line.itemId)), ...lines];
+  if (merged.length > MAX_LINES) {
+    throw new AppError(ErrorCode.VALIDATION_FAILED, `Your order can hold ${MAX_LINES} items. Remove some from your order, then try again.`);
+  }
+  await saveCart(code, { ...current, lines: merged });
+  return lines.length;
+}
+
 async function addExtrasToCart(code: string, checkIn: ApiCheckIn): Promise<number> {
   const [addOns, reservation, cart] = await Promise.all([getAddOns(), getReservation(code), getCart(code)]);
   const items = checkIn.form === "full" ? extraItems(checkIn.answers, checkInExtras(addOns, reservation, cart?.accommodation?.nights_added ?? 0), checkIn) : [];
   if (items.length === 0) return 0;
 
-  const current = cartContents(cart);
-  if (current.payLater) {
-    throw new AppError(ErrorCode.CONFLICT, "Your order has a Pay Later plan. Pay for it or remove it first, then come back to pay for these items.");
-  }
-
-  const fill = async (lines: CartLine[]) => {
-    const added = new Set(lines.map((line) => line.itemId));
-    const merged = [...current.lines.filter((line) => !added.has(line.itemId)), ...lines];
-    if (merged.length > MAX_LINES) {
-      throw new AppError(ErrorCode.VALIDATION_FAILED, `Your order can hold ${MAX_LINES} items. Remove some from your order, then try again.`);
-    }
-    await saveCart(code, { ...current, lines: merged });
-    return lines.length;
-  };
-
   const protection = protectionItem(checkIn.answers, checkIn);
   try {
-    return await fill(items.map((item) => item.line));
+    return await fillCart(code, cart, items);
   } catch (error) {
     const canPayProtectionAlone = protection !== null && items.length > 1 && error instanceof AppError && error.code === ErrorCode.VALIDATION_FAILED;
     if (!canPayProtectionAlone) throw error;
-    return fill([protection.line]);
+    return fillCart(code, cart, [protection]);
   }
 }
 
-export async function payCheckInExtrasAction(code: string): Promise<ActionResult<NextPage>> {
+const previewLinesSchema = z
+  .array(z.object({ itemId: z.string().regex(/^[a-f0-9]{24}$/), quantity: z.number().int().min(1).max(9999).nullable() }))
+  .min(1)
+  .max(MAX_LINES);
+
+export async function previewExtrasTaxAction(code: string, lines: CartLine[]): Promise<ActionResult<QuotePreview>> {
+  const parsed = z.object({ code: codeSchema, lines: previewLinesSchema }).safeParse({ code, lines });
+  if (!parsed.success) return toInvalidInput(parsed.error);
+
+  try {
+    return { ok: true, data: await previewQuote(parsed.data.code, parsed.data.lines) };
+  } catch (error) {
+    return toFailure(error);
+  }
+}
+
+const selectionSchema = z.object({ protection: z.enum(["waiver", "deposit"]).nullable(), early_check_in: z.boolean(), late_check_out: z.boolean(), pets: z.array(z.object({ type: z.string().max(60).nullable() })).max(20) });
+
+export async function saveCheckInItemsAction(code: string, selection: ExtrasSelection): Promise<ActionResult<NextPage>> {
+  const parsed = z.object({ code: codeSchema, selection: selectionSchema }).safeParse({ code, selection });
+  if (!parsed.success) return toInvalidInput(parsed.error);
+  const booking = parsed.data.code;
+
+  try {
+    const [checkIn, addOns, reservation, cart] = await Promise.all([getCheckIn(booking), getAddOns(), getReservation(booking), getCart(booking)]);
+    const extras = checkInExtras(addOns, reservation, cart?.accommodation?.nights_added ?? 0);
+    if (!canChangeCheckInItems(checkIn, extras)) {
+      throw new AppError(ErrorCode.CONFLICT, "Your check-in items can't be changed now. Please call the front desk.");
+    }
+
+    const offer = extrasOffer(extras, checkIn);
+    const chosen = fitSelection(parsed.data.selection, offer);
+    if (chosen.pets.some((pet) => !pet.type || !checkIn.pet_types.includes(pet.type))) throw new AppError(ErrorCode.VALIDATION_FAILED, "Choose a type for each pet.");
+    const items = selectedItems(chosen, extras, checkIn);
+    const replaced = checkInItemIds(extras, checkIn);
+    if (items.length > 0 || cartContents(cart).lines.some((line) => replaced.has(line.itemId))) await fillCart(booking, cart, items, replaced);
+    if (checkIn.editable.includes("protection")) await updateCheckIn(booking, changedAnswers(chosen, offer));
+
+    const next = chosen.protection === "deposit" ? depositHref(booking) : items.length > 0 ? payHref(booking, { fromCheckIn: true }) : checkInPath(booking);
+    return { ok: true, data: { next, extras: items.length } };
+  } catch (error) {
+    return toFailure(error);
+  } finally {
+    refresh(booking);
+  }
+}
+
+export async function payWaiverInsteadAction(code: string): Promise<ActionResult<NextPage>> {
   const parsed = codeSchema.safeParse(code);
   if (!parsed.success) return toInvalidInput(parsed.error);
 
   try {
-    const checkIn = await getCheckIn(parsed.data);
-    const extras = checkIn.status === "submitted" ? await addExtrasToCart(parsed.data, checkIn) : 0;
-    return { ok: true, data: { next: extras > 0 ? `${PAYMENT_PATH}?from=check-in` : checkInPath(parsed.data), extras } };
+    const [checkIn, cart] = await Promise.all([getCheckIn(parsed.data), getCart(parsed.data)]);
+    const waiver = checkIn.open ? waiverInstead(checkIn) : null;
+    if (!waiver) throw new AppError(ErrorCode.CONFLICT, "The damage waiver can't be added to this booking. Please call the front desk.");
+
+    const current = cartContents(cart);
+    if (current.payLater) throw new AppError(ErrorCode.CONFLICT, PAY_LATER_FIRST);
+    await saveCart(parsed.data, { ...current, lines: [...current.lines.filter((line) => line.itemId !== waiver.line.itemId), waiver.line] });
+    return { ok: true, data: { next: payHref(parsed.data, { fromCheckIn: true }), extras: 1 } };
   } catch (error) {
     return toFailure(error);
   } finally {
@@ -139,22 +197,10 @@ export async function submitCheckInAction(code: string, answers: CheckInAnswers,
 
   try {
     const extras = await addExtrasToCart(parsed.data.code, checkIn);
-    return { ok: true, data: { next: extras > 0 ? `${PAYMENT_PATH}?from=check-in` : done, extras } };
+    if (checkIn.form === "full" && depositToHold(checkIn.answers, checkIn)) return { ok: true, data: { next: depositHref(parsed.data.code), extras } };
+    return { ok: true, data: { next: extras > 0 ? payHref(parsed.data.code, { fromCheckIn: true }) : done, extras } };
   } catch {
     return { ok: true, data: { next: `${done}&extras=failed`, extras: 0 } };
-  } finally {
-    refresh(parsed.data.code);
-  }
-}
-
-export async function updateCheckInAction(code: string, answers: CheckInAnswers): Promise<ActionResult<ApiCheckIn>> {
-  const parsed = z.object({ code: codeSchema, answers: answersSchema }).safeParse({ code, answers });
-  if (!parsed.success) return toInvalidInput(parsed.error);
-
-  try {
-    return { ok: true, data: await updateCheckIn(parsed.data.code, answers) };
-  } catch (error) {
-    return toFailure(error);
   } finally {
     refresh(parsed.data.code);
   }

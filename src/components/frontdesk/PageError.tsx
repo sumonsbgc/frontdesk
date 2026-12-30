@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import { Phone, RotateCcw, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/frontdesk/Button";
+import { Button, buttonVariants } from "@/components/frontdesk/Button";
 import { ErrorCode } from "@/lib/api/errors/AppError";
 import { SUPPORT_PHONE } from "@/modules/catalog/addons";
+import { SupportTile } from "@/modules/catalog/components/SupportTile";
 
 const CONNECTION_CODES = new Set<unknown>([
   ErrorCode.NETWORK_ERROR,
@@ -37,12 +38,10 @@ export function PageError({ error, retry, body = describe(error) }: PageErrorPro
             <RotateCcw aria-hidden />
             Try again
           </Button>
-          <Button asChild size="lg" variant="secondary">
-            <a href={`tel:${SUPPORT_PHONE}`}>
-              <Phone aria-hidden />
-              (480) 331-3630
-            </a>
-          </Button>
+          <SupportTile channel="call" phone={SUPPORT_PHONE} className={buttonVariants({ size: "lg", variant: "secondary" })}>
+            <Phone aria-hidden />
+            (480) 331-3630
+          </SupportTile>
         </div>
       </section>
     </div>

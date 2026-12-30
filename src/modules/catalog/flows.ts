@@ -16,7 +16,7 @@ const MAIN_FLOW: FlowEntry[] = [
   { slug: PETS_SLUG },
 ];
 
-export const CHECK_IN_FLOW = ["early_check_in", "late_check_out", "pets", "protection"] as const;
+export const CHECK_IN_FLOW = ["pets", "early_check_in", "late_check_out", "protection"] as const;
 
 export type CheckInFlowStep = (typeof CHECK_IN_FLOW)[number];
 

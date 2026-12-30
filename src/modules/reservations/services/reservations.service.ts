@@ -147,8 +147,10 @@ export async function getReservationAfterCheckIn(code: string): Promise<ApiReser
 }
 
 export const getSelectedBooking = cache(
-  async (): Promise<{ selected: ApiReservationRow | null; bookings: ApiReservationRow[] }> => {
+  async (code: string | null = null): Promise<{ selected: ApiReservationRow | null; bookings: ApiReservationRow[] }> => {
     const [bookings, chosen] = await Promise.all([getReservations(), getSelectedReservation()]);
+    if (code) return { selected: bookings.find((booking) => sameCode(booking.confirmation_code, code)) ?? null, bookings };
+
     const selected =
       bookings.find((booking) => chosen !== null && sameCode(booking.confirmation_code, chosen)) ??
       bookings.find((booking) => booking.current) ??

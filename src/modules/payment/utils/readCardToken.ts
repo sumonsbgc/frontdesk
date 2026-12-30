@@ -1,3 +1,5 @@
+import type { CardReading } from "../types/cardForm.types";
+
 const CARD_STEP_LIMIT_MS = 5 * 60 * 1000;
 
 const NOT_READ =
@@ -12,10 +14,6 @@ const BANK_CHECK_FAILED =
 class CardStepTimeout extends Error {
   message = "no answer in time";
 }
-
-export type CardReading =
-  | { token: string; problem: null }
-  | { token: null; problem: string };
 
 function reasonOf(error: unknown): string {
   if (typeof error === "string") return error;

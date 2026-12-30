@@ -10,6 +10,7 @@ import type { ApiReservation } from "@/modules/reservations/types";
 const RECORD_ID = /^[a-f0-9]{24}$/;
 
 export type OutcomeQuery = {
+  code: string | null;
   balance: boolean;
   failed: boolean;
   paymentId: string | null;
@@ -24,6 +25,17 @@ export type PaymentOutcome = {
   amount: number | null;
   currency: string;
   receipt: string | null;
+  paidAt: string | null;
+  method: string | null;
+  timezone: string | null;
+  stay: PaymentStay | null;
+};
+
+export type PaymentStay = {
+  property: string | null;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
 };
 
 export function recordId(value: string | string[] | undefined): string | null {
@@ -36,7 +48,7 @@ function balanceSettled(reservation: ApiReservation): boolean {
 }
 
 async function loadOutcome(query: OutcomeQuery): Promise<PaymentOutcome | null> {
-  const { selected } = await getSelectedBooking();
+  const { selected } = await getSelectedBooking(query.code);
   if (!selected) return null;
 
   const code = selected.confirmation_code;
@@ -44,16 +56,26 @@ async function loadOutcome(query: OutcomeQuery): Promise<PaymentOutcome | null> 
   const [reservation, quote] = await Promise.all([getReservation(code), quoteId ? fetchQuote(code, quoteId) : null]);
   const payment = reservation.payments.find((candidate) => candidate.id === query.paymentId) ?? null;
   const refunded = payment?.refund_state === "FULL";
+  const received = Boolean(payment?.paid_at);
   const added = query.balance ? balanceSettled(reservation) : quote?.status === "committed";
 
   return {
     balance: query.balance,
-    state: query.failed ? "failed" : refunded ? "refunded" : added ? "added" : "waiting",
+    state: refunded ? "refunded" : added ? "added" : query.failed && !received ? "failed" : "waiting",
     code,
     items: quote ? quoteTitles(quote) : [],
-    amount: payment?.amount ?? null,
+    amount: received ? (payment?.amount ?? null) : null,
     currency: (payment?.currency ?? reservation.currency).toUpperCase(),
     receipt: payment?.receipt_number ?? null,
+    paidAt: payment?.paid_at ?? null,
+    method: payment?.method ?? null,
+    timezone: reservation.listing?.timezone ?? null,
+    stay: {
+      property: reservation.listing?.name ?? null,
+      checkIn: reservation.check_in,
+      checkOut: reservation.check_out,
+      nights: reservation.nights,
+    },
   };
 }
 
@@ -66,6 +88,10 @@ export async function getPaymentOutcome(query: OutcomeQuery): Promise<PaymentOut
     amount: null,
     currency: "USD",
     receipt: null,
+    paidAt: null,
+    method: null,
+    timezone: null,
+    stay: null,
   };
 
   try {

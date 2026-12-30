@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { cn, formatMoney } from "@/lib/utils";
@@ -10,19 +9,9 @@ import type { ApiPayLaterOffer, ApiPayLaterPlan } from "@/modules/reservations/t
 import { DoorHoldDialog } from "@/modules/doors/components/DoorHoldDialog";
 import { PayLaterTile } from "./PayLaterTile";
 import { SupportTile } from "./SupportTile";
-
-const KEY_BASE =
-  "group relative flex h-full w-full flex-col items-center justify-start rounded-[28px] px-3 pt-7 pb-6 text-center sm:px-4 sm:pt-9 sm:pb-8";
-
-const KEY_MOTION = "transition-[box-shadow,transform] duration-200 ease-out active:scale-[0.985] active:shadow-key-pressed";
-
-const KEY_RAISED = cn(KEY_MOTION, "key-surface shadow-key hover:shadow-key-lift");
-
-const KEY_PRESSED = cn(KEY_MOTION, "bg-console shadow-key-pressed");
+import { KEY_BASE, KEY_PRESSED, KEY_RAISED, TileFace, type Status } from "./TileFace";
 
 type Pilot = "off" | "cart" | "booked";
-
-type Status = { text: string; tone: "price" | "label" };
 
 const ACTION_COPY: Record<string, string> = {
   "reservation-details": "Your stay, at a glance",
@@ -76,31 +65,6 @@ function PilotLight({ pilot }: { pilot: Pilot }) {
   );
 }
 
-function TileBody({ addOn, pilot, status }: { addOn: ApiAddOn; pilot: Pilot; status: Status }) {
-  return (
-    <>
-      <PilotLight pilot={pilot} />
-      <span className="mb-4 flex size-[72px] shrink-0 items-center justify-center rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffffff_0%,var(--color-console)_68%)] shadow-well sm:mb-5 sm:size-[88px] lg:size-[100px]">
-        <span className="relative block size-10 transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-[1.06] group-focus-visible:-translate-y-1 sm:size-12 lg:size-14">
-          {addOn.imageUrl ? <Image src={addOn.imageUrl} alt="" fill sizes="(min-width: 1024px) 56px, 48px" className="object-contain" /> : null}
-        </span>
-      </span>
-      <span className="font-display text-[13.5px] leading-tight font-bold tracking-[-0.01em] text-balance text-ink sm:text-[15.5px]">{addOn.name}</span>
-      {status.text ? (
-        <span
-          className={cn(
-            "mt-1.5 text-[13px] leading-snug text-balance sm:text-[14px]",
-            status.tone === "price" && "font-semibold text-ink tabular-nums",
-            status.tone === "label" && "text-console-label",
-          )}
-        >
-          {status.text}
-        </span>
-      ) : null}
-    </>
-  );
-}
-
 type ExtendProps = { code: string; window: ExtensionWindow; inCart: ExtensionInCart | null; autoOpen: boolean };
 
 type PayLaterProps = { code: string; imageUrl: string | null; offer: ApiPayLaterOffer; plan: ApiPayLaterPlan | null; inCart: boolean; cartHasOtherItems: boolean };
@@ -120,7 +84,7 @@ export function CatalogTile({ addOn, inCart, onBooking = false, order = 0, targe
   const pilot: Pilot = inCart ? "cart" : onBooking ? "booked" : "off";
   const status: Status =
     note ? { text: note, tone: "label" } : target.kind === "door" ? { text: target.status, tone: "label" } : statusOf(addOn, inCart, target.kind === "pay_later" ? payLater : null, onBooking);
-  const body = <TileBody addOn={addOn} pilot={pilot} status={status} />;
+  const body = <TileFace image={addOn.imageUrl} name={addOn.name} status={status} corner={<PilotLight pilot={pilot} />} />;
   const key = cn(KEY_BASE, pilot === "off" ? KEY_RAISED : KEY_PRESSED);
   const rise: CSSProperties = { animationDelay: `${Math.min(order, 12) * 45}ms` };
 
