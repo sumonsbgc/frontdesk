@@ -22,15 +22,17 @@ export async function CheckIn({ code, justSubmitted, extrasFailed }: CheckInProp
   const [checkIn, reservation, addOns, cart] = await Promise.all([getCheckIn(code), getReservation(code), getAddOns(), getCart(code)]);
   const extras = checkInExtras(addOns, reservation, cart?.accommodation?.nights_added ?? 0);
   const canChangeItems = canChangeCheckInItems(checkIn, extras);
-  const detailsHref = `/reservations/${encodeURIComponent(code)}`;
+  const detailsHref = reservation.check_in_required ? null : `/reservations/${encodeURIComponent(code)}`;
 
   return (
     <Panel className={cn("mx-auto flex flex-col gap-4 sm:gap-5", canChangeItems ? "max-w-[1120px]" : "max-w-[760px]")}>
       <header className="flex flex-col gap-1">
-        <Link href={detailsHref} className="-ml-1.5 inline-flex h-11 w-fit items-center gap-1 text-[14px] font-medium text-console-label transition-colors hover:text-ink">
-          <ChevronLeft className="size-4" aria-hidden />
-          Back to reservation
-        </Link>
+        {detailsHref ? (
+          <Link href={detailsHref} className="-ml-1.5 inline-flex h-11 w-fit items-center gap-1 text-[14px] font-medium text-console-label transition-colors hover:text-ink">
+            <ChevronLeft className="size-4" aria-hidden />
+            Back to reservation
+          </Link>
+        ) : null}
         <h1 className="font-display text-[24px] leading-tight font-bold tracking-[-0.02em] text-ink sm:text-[30px]">Check-in</h1>
         <p className="text-[13.5px] text-console-label">
           {reservation.listing?.name ?? "Your stay"} · {formatStayDay(reservation.check_in)} to {formatStayDay(reservation.check_out)}

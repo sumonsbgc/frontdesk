@@ -11,7 +11,7 @@ import { runAction } from "@/lib/api/errors/runAction";
 import { refreshCheckInDocumentAction, saveCheckInDraftAction, submitCheckInAction } from "../actions/check-in.actions";
 import { extraItems } from "../extras";
 import { useExtrasPreview } from "../hooks/useExtrasPreview";
-import { stepErrors, type StepErrors } from "../validate";
+import { documentErrors, stepErrors, type StepErrors } from "../validate";
 import type { ApiCheckIn, CheckInAnswers, CheckInDocument, CheckInExtras, CheckInStep, ProtectionImages } from "../types";
 import { AgreementStep } from "./AgreementStep";
 import { DetailsStep } from "./DetailsStep";
@@ -60,10 +60,17 @@ function positionOf(step: CheckInStep, steps: CheckInStep[]): number {
   return at < 0 ? Math.max(0, steps.length - 1) : at;
 }
 
+function openingStep(checkIn: ApiCheckIn): CheckInStep {
+  const uploaded = checkIn.document !== null && checkIn.steps.includes("document");
+  const pastDocument = STEP_ORDER.indexOf(checkIn.resume_step) > STEP_ORDER.indexOf("document");
+  if (!uploaded || !pastDocument) return checkIn.resume_step;
+  return Object.keys(documentErrors(initialAnswers(checkIn), checkIn.document)).length > 0 ? "document" : checkIn.resume_step;
+}
+
 export function CheckInWizard({ code, checkIn, extras, images }: CheckInWizardProps) {
   const router = useRouter();
   const steps = checkIn.steps;
-  const [currentStep, setCurrentStep] = useState<CheckInStep>(checkIn.resume_step);
+  const [currentStep, setCurrentStep] = useState<CheckInStep>(() => openingStep(checkIn));
   const [reachedStep, setReachedStep] = useState<CheckInStep>(checkIn.resume_step);
   const index = positionOf(currentStep, steps);
   const reached = Math.max(index, positionOf(reachedStep, steps));
