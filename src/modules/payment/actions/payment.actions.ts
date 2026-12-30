@@ -99,3 +99,17 @@ export async function paymentStepAction(code: string, paymentId: string): Promis
     return toFailure(error);
   }
 }
+
+export async function findPaymentAction(code: string, quoteId: string | null): Promise<ActionResult<StartedPayment>> {
+  const parsed = z.object({ code: codeSchema, quoteId: recordIdSchema.nullable() }).safeParse({ code, quoteId });
+  if (!parsed.success) return toInvalidInput(parsed.error);
+
+  try {
+    const progress = await getPaymentProgress(parsed.data.code);
+    const isThisOrder = (progress.charge_quote_id ?? null) === parsed.data.quoteId;
+    const isUnderway = isRunning(progress.state) || isReceived(progress.state);
+    return { ok: true, data: { paymentId: isThisOrder && isUnderway ? progress.payment_id : null } };
+  } catch (error) {
+    return toFailure(error);
+  }
+}

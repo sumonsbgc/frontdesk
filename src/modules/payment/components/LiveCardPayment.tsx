@@ -12,6 +12,7 @@ import { CardFormProblem } from "./CardFormProblem";
 import { CardFormSkeleton } from "./CardFormSkeleton";
 import { PayButton } from "./PayButton";
 import { PaymentError } from "./PaymentError";
+import { PaymentOverlay } from "./PaymentOverlay";
 
 const CONTAINER_ID = "card-form";
 
@@ -23,7 +24,7 @@ export function LiveCardPayment({ payment, session }: LiveCardPaymentProps) {
     providerId: session.provider_id,
     nameOnCard: session.nameOnCard,
   });
-  const { isPaying, error, pay } = useCardPayment({
+  const { phase, error, pay } = useCardPayment({
     payment,
     readCard: () => readBookingCard(form, session, payment),
     onRefused: reload,
@@ -41,11 +42,12 @@ export function LiveCardPayment({ payment, session }: LiveCardPaymentProps) {
       <PaymentError message={unavailableReason(session) ?? error} />
       <PayButton
         payment={payment}
-        isPaying={isPaying}
+        isPaying={phase !== null}
         isPreparing={isPreparing}
         isDisabled={!form || !session.ready}
         onPay={() => (isValid ? void pay() : form?.validate())}
       />
+      <PaymentOverlay payment={payment} phase={phase} />
       <p className="flex items-center gap-2 text-[12px] text-console-label">
         <Lock className="size-3.5 shrink-0" aria-hidden />
         Card details are encrypted and never touch our servers.

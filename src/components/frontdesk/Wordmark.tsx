@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { HOSPITALITY_URL } from "@/lib/config/publicConfig";
+import { publicConfig } from "@/lib/config/publicConfig";
 import { cn } from "@/lib/utils";
 
 export function Wordmark({ href = "/", className }: { href?: string; className?: string }) {
@@ -14,7 +14,7 @@ export function Wordmark({ href = "/", className }: { href?: string; className?:
 export function HospitalityMark({ className }: { className?: string }) {
   return (
     <a
-      href={HOSPITALITY_URL}
+      href={publicConfig("METRO_HOSPITALITY_URL")}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Metro Hospitality, opens in a new tab"

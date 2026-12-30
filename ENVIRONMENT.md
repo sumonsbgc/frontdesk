@@ -9,7 +9,7 @@ All variables except `NEXT_PUBLIC_METRO_HOSPITALITY` are server-only. Never give
 | `METRO_CLIENT_ID` | Yes | Treat as private | OAuth client ID issued by the PMS. | `<client-id>` |
 | `METRO_CLIENT_SECRET` | Yes | Yes | OAuth client secret issued by the PMS. | `<client-secret>` |
 | `SESSION_SECRET` | In production | Yes | Signs and encrypts session cookies. Development falls back to a built-in value, which production rejects. | `<64 hex characters>` |
-| `NEXT_PUBLIC_METRO_HOSPITALITY` | No | No | Address of the Metro Hospitality site that the header logo opens. Read at build time. Defaults to `https://metrohospitality.com`. | `https://stage.metrohospitality.com` |
+| `NEXT_PUBLIC_METRO_HOSPITALITY` | Yes | No | Address of the Metro Hospitality site that the header logo opens. Read at build time. Changing it needs a rebuild. | `https://stage.metrohospitality.com` |
 
 `NODE_ENV` is set by Next.js: `development` for `pnpm dev`, `production` for `pnpm build` and `pnpm start`. Do not set it manually.
 

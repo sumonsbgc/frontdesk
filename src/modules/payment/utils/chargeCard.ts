@@ -21,7 +21,7 @@ const isUnclear = (result: ActionResult<StartedPayment>) => !result.ok && OUTCOM
 
 const HOLD_UNCLEAR = "We couldn't confirm the hold. Reload this page to see it before you try again.";
 
-type ChargeOutcome = { nextPage: string; problem: null } | { nextPage: null; problem: string };
+export type ChargeOutcome = { nextPage: string; problem: null } | { nextPage: null; problem: string };
 
 export async function chargeCard(payment: CardPaymentDetails, token: string | null): Promise<ChargeOutcome> {
   const { code, mode, quoteId, amount } = payment;

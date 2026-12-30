@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { Panel } from "@/components/frontdesk/Panel";
 import { PAID_PATH, PAYMENT_PATH } from "@/lib/auth/constants";
 import { getSelectedBooking } from "@/modules/reservations/services/reservations.service";
+import { PaymentStarter } from "./components/PaymentStarter";
 import { PaymentTracker } from "./components/PaymentTracker";
 import { paymentHref } from "./utils/paymentHref";
 
@@ -13,22 +13,17 @@ type PaymentProcessingProps = {
 
 export async function PaymentProcessing({ code, paymentId, quoteId }: PaymentProcessingProps) {
   const { selected } = await getSelectedBooking(code);
-  if (!selected || !paymentId) redirect(PAYMENT_PATH);
+  if (!selected) redirect(PAYMENT_PATH);
+
+  const reference = { code: selected.confirmation_code, paymentId, quoteId };
+  if (!paymentId) return <PaymentStarter code={reference.code} quoteId={quoteId} />;
 
   return (
-    <Panel>
-      <PaymentTracker
-        code={selected.confirmation_code}
-        paymentId={paymentId}
-        lastStage={quoteId ? "Adding your items" : "Settling your extra night"}
-        receivedHref={paymentHref(PAID_PATH, { code: selected.confirmation_code, paymentId, quoteId })}
-        failedHref={paymentHref(PAID_PATH, {
-          code: selected.confirmation_code,
-          paymentId,
-          quoteId,
-          failed: true,
-        })}
-      />
-    </Panel>
+    <PaymentTracker
+      code={reference.code}
+      paymentId={paymentId}
+      receivedHref={paymentHref(PAID_PATH, reference)}
+      failedHref={paymentHref(PAID_PATH, { ...reference, failed: true })}
+    />
   );
 }

@@ -1,5 +1,7 @@
 export type PaymentMode = "cart" | "balance" | "deposit";
 
+export type PayingPhase = "card" | "charge";
+
 export type CardPaymentDetails = {
   code: string;
   mode: PaymentMode;
