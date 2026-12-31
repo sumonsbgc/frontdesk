@@ -6,7 +6,7 @@ import { CardFormError } from "./cardFormError";
 const ASK_AGAIN_MS = 1500;
 const ASK_LIMIT = 60;
 
-const TOO_SLOW = "Your booking is taking longer than usual to prepare. You haven't been charged. Try again in a minute.";
+const TOO_SLOW = "Our payment provider is busy right now. You haven't been charged. Please try again in a few minutes.";
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, ASK_AGAIN_MS));
 

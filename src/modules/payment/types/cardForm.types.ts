@@ -1,7 +1,7 @@
 export type CardSession = {
   ready: boolean;
   mode: "live" | "sandbox";
-  state: "ready" | "waiting" | "blocked" | "failed";
+  state: "ready" | "waiting" | "failed";
   message: string | null;
   provider_id: string | null;
   listing_id: string | null;
